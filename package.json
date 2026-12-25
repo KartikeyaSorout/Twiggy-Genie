@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Twiggy Genie: AI food ordering platform with Commerce API, remote Streamable HTTP MCP server, deterministic guardrails, and streaming Genie web agent.",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:web\"",
     "dev:server": "tsx watch server/index.ts",

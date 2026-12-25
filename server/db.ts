@@ -55,7 +55,12 @@ export function resolveCityInfo(cityInput?: string): { city: string; lat: number
 
 let dbInstance: DatabaseSync | null = null;
 
-export function getDb(dbPath = process.env.DATABASE_PATH || path.resolve(process.cwd(), 'data', 'twiggy.db')): DatabaseSync {
+export function getDb(
+  dbPath = process.env.DATABASE_PATH ||
+    (process.env.VERCEL
+      ? '/tmp/twiggy.db'
+      : path.resolve(process.cwd(), 'data', 'twiggy.db'))
+): DatabaseSync {
   if (dbInstance) return dbInstance;
 
   if (dbPath !== ':memory:') {

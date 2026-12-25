@@ -840,12 +840,50 @@ export function formatOrderRow(row: Record<string, unknown>) {
   };
 }
 
+function syncOrderProgressForRow(row: Record<string, unknown>): Record<string, unknown> {
+  if (!process.env.VERCEL) return row;
+  const cur = String(row.status) as OrderStatus;
+  if (cur === 'DELIVERED' || cur === 'CANCELLED') return row;
+
+  const createdMs = new Date(String(row.created_at)).getTime();
+  const intervalMs = Number(process.env.ORDER_SIMULATOR_INTERVAL_MS || 7000);
+  const targetIdx = Math.min(
+    ORDER_LIFECYCLE.length - 1,
+    Math.floor(Math.max(0, Date.now() - createdMs) / intervalMs)
+  );
+  const curIdx = ORDER_LIFECYCLE.indexOf(cur);
+  if (curIdx === -1 || targetIdx <= curIdx) return row;
+
+  const history = JSON.parse(String(row.status_history_json || '[]')) as Array<{
+    status: OrderStatus;
+    timestamp: string;
+  }>;
+  for (let i = curIdx + 1; i <= targetIdx; i++) {
+    history.push({
+      status: ORDER_LIFECYCLE[i],
+      timestamp: new Date(createdMs + i * intervalMs).toISOString(),
+    });
+  }
+  const nextStatus = ORDER_LIFECYCLE[targetIdx];
+  const now = new Date().toISOString();
+  getDb()
+    .prepare('UPDATE orders SET status = ?, status_history_json = ?, updated_at = ? WHERE id = ?')
+    .run(nextStatus, JSON.stringify(history), now, String(row.id));
+
+  return {
+    ...row,
+    status: nextStatus,
+    status_history_json: JSON.stringify(history),
+    updated_at: now,
+  };
+}
+
 export function getOrderById(userId: string, orderId: string) {
   const db = getDb();
   const row = db
     .prepare('SELECT * FROM orders WHERE id = ? AND user_id = ?')
     .get(orderId, userId) as Record<string, unknown> | undefined;
-  return row ? formatOrderRow(row) : null;
+  return row ? formatOrderRow(syncOrderProgressForRow(row)) : null;
 }
 
 export function listUserOrders(userId: string) {
@@ -853,7 +891,7 @@ export function listUserOrders(userId: string) {
   const rows = db
     .prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 20')
     .all(userId) as Record<string, unknown>[];
-  return rows.map(formatOrderRow);
+  return rows.map((r) => formatOrderRow(syncOrderProgressForRow(r)));
 }
 
 export function trackOrder(user: UserRow, orderId?: string) {
@@ -876,7 +914,7 @@ export function trackOrder(user: UserRow, orderId?: string) {
     };
   }
 
-  return { ok: true as const, order: formatOrderRow(row) };
+  return { ok: true as const, order: formatOrderRow(syncOrderProgressForRow(row)) };
 }
 
 export function cancelOrder(user: UserRow, orderId?: string) {

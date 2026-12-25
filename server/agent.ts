@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { createTwiggyMcpServer } from './mcp-server.js';
 import { jsonSchema, streamText, tool, type CoreMessage, type LanguageModelV1 } from 'ai';
 import { getUserPreferences, viewCart } from './commerce.js';
 import { getDb, type UserRow } from './db.js';
@@ -165,7 +167,22 @@ ${usualSummary}
    - Support English and Hinglish seamlessly! If the user writes in Hinglish, reply warmly in natural Hinglish + INR (₹). Keep responses concise, structured, and helpful.`;
 }
 
-async function connectMcpClient(port: number, token: string): Promise<Client> {
+async function connectMcpClient(user: UserRow, port: number, token: string): Promise<{ client: Client; cleanup: () => Promise<void> }> {
+  if (process.env.VERCEL) {
+    const mcpServer = createTwiggyMcpServer(user);
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await mcpServer.connect(serverTransport);
+    const client = new Client({ name: 'twiggy-genie-web-agent', version: '1.0.0' });
+    await client.connect(clientTransport);
+    return {
+      client,
+      cleanup: async () => {
+        await client.close().catch(() => {});
+        await mcpServer.close().catch(() => {});
+      },
+    };
+  }
+
   const url = new URL(`http://127.0.0.1:${port}/mcp`);
   const transport = new StreamableHTTPClientTransport(url, {
     requestInit: {
@@ -176,7 +193,12 @@ async function connectMcpClient(port: number, token: string): Promise<Client> {
   });
   const client = new Client({ name: 'twiggy-genie-web-agent', version: '1.0.0' });
   await client.connect(transport);
-  return client;
+  return {
+    client,
+    cleanup: async () => {
+      await client.close().catch(() => {});
+    },
+  };
 }
 
 /**
@@ -468,7 +490,7 @@ export async function runGenieAgent(params: {
     'INSERT INTO chat_messages (id, user_id, session_id, role, content, tool_calls_json, created_at) VALUES (?, ?, ?, ?, ?, NULL, ?)'
   ).run(`msg_${crypto.randomUUID()}`, user.id, sessionId, 'user', userMessage, new Date().toISOString());
 
-  const mcpClient = await connectMcpClient(port, token);
+  const { client: mcpClient, cleanup: cleanupMcp } = await connectMcpClient(user, port, token);
   const { model, provider, modelName } = resolveLanguageModel(llmOverride);
   const toolCalls: TracedToolCall[] = [];
   let reply = '';
@@ -553,7 +575,7 @@ export async function runGenieAgent(params: {
       completionTokens = Number(usage?.completionTokens || 0);
     }
   } finally {
-    await mcpClient.close().catch(() => {});
+    await cleanupMcp();
   }
 
   // Persist assistant response

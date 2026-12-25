@@ -1,3 +1,13 @@
+export type DietProfile = 'veg' | 'jain' | 'eggetarian' | 'nonveg';
+export type SpiceLevel = 'mild' | 'medium' | 'spicy' | 'extra_spicy';
+export type OrderStatus =
+  | 'PLACED'
+  | 'ACCEPTED'
+  | 'PREPARING'
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED'
+  | 'CANCELLED';
+
 export interface UserProfile {
   id: string;
   email: string | null;
@@ -6,7 +16,7 @@ export interface UserProfile {
   city: string;
   lat: number;
   lng: number;
-  diet: 'veg' | 'jain' | 'eggetarian' | 'nonveg';
+  diet: DietProfile;
   allergens: string[];
   budget: number;
 }
@@ -45,17 +55,25 @@ export interface CartState {
   high_value_threshold: number;
 }
 
+export interface OrderItemLine {
+  dish_id: string;
+  name: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+}
+
 export interface OrderRecord {
   id: string;
   restaurant_id: string;
   restaurant_name: string;
-  items: Array<{ dish_id: string; name: string; quantity: number; unit_price: number; line_total: number }>;
+  items: OrderItemLine[];
   subtotal: number;
   delivery_fee: number;
   taxes: number;
   total: number;
   eta_mins: number;
-  status: 'PLACED' | 'ACCEPTED' | 'PREPARING' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED';
+  status: OrderStatus;
   status_history: Array<{ status: string; timestamp: string }>;
   delivery_address: string;
   created_at: string;
@@ -80,6 +98,41 @@ export interface ChatMessageItem {
   created_at?: string;
 }
 
+export interface RestaurantSummary {
+  id: string;
+  name: string;
+  city: string;
+  area: string;
+  cuisines: string[];
+  rating: number;
+  eta_mins: number;
+  distance_km: number;
+  delivery_fee: number;
+  is_open: boolean;
+  is_pure_veg: boolean;
+  has_jain_menu: boolean;
+  description: string;
+  untrusted_content_sanitized: boolean;
+  matching_safe_dishes_count: number;
+}
+
+export interface DishItem {
+  id: string;
+  name: string;
+  description: string;
+  cuisine: string;
+  category: string;
+  price: number;
+  diet_type: string;
+  is_jain: boolean;
+  spice_level: SpiceLevel;
+  allergens: string[];
+  eta_mins: number;
+  rating: number;
+  safe_for_user: boolean;
+  safety_blocks: Array<{ code: string; message: string }>;
+}
+
 export interface LlmSettings {
   provider: string;
   model: string;
@@ -101,9 +154,9 @@ export function setStoredToken(token: string | null) {
 export function getLlmSettings(): LlmSettings {
   try {
     const raw = localStorage.getItem(LLM_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return JSON.parse(raw) as LlmSettings;
   } catch {
-    // ignore
+    // ignore malformed local storage
   }
   return { provider: 'gemini', model: 'gemini-2.5-flash', apiKey: '' };
 }
@@ -127,10 +180,15 @@ export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}
   }
 
   const res = await fetch(path, { ...init, headers });
-  const data = await res.json().catch(() => ({}));
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
-    const err = new Error(data.message || data.error || `HTTP ${res.status}`);
-    (err as Error & { code?: string }).code = data.code || data.error;
+    const msg = typeof data.message === 'string'
+      ? data.message
+      : typeof data.error === 'string'
+        ? data.error
+        : `HTTP ${res.status}`;
+    const err = new Error(msg) as Error & { code?: string };
+    err.code = typeof data.code === 'string' ? data.code : typeof data.error === 'string' ? data.error : undefined;
     throw err;
   }
   return data as T;

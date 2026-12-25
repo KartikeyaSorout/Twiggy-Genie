@@ -1,12 +1,50 @@
 @import "tailwindcss";
 
+:root {
+  --bg-canvas: #faf9f6;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f3f1ec;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --brand-primary: #ea580c;
+  --brand-primary-hover: #c2410c;
+  --brand-accent: #fc8019;
+  --brand-soft: #fff7ed;
+  --border-subtle: #e7e5e0;
+  --border-strong: #d6d3cb;
+  --status-safe: #047857;
+  --status-safe-bg: #ecfdf5;
+  --status-warn: #b45309;
+  --status-warn-bg: #fffbeb;
+  --status-danger: #be123c;
+  --status-danger-bg: #fff1f2;
+}
+
 @layer base {
   body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   }
-  h1, h2, h3, .font-display {
+
+  h1, h2, h3, h4, .font-display {
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    letter-spacing: -0.025em;
   }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-dot-grid {
+  background-image: radial-gradient(#d6d3cb 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 .scrollbar-thin::-webkit-scrollbar {
@@ -17,6 +55,9 @@
   background: transparent;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d6d3cb;
   border-radius: 9999px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #a8a29e;
 }
