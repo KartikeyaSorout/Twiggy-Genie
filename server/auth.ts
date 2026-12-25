@@ -23,20 +23,96 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
+const TOKEN_SECRET =
+  process.env.AUTH_SECRET || process.env.VERCEL_PROJECT_ID || 'twiggy-genie-hmac-secret-2026';
+
+interface SignedTokenPayload {
+  uid: string;
+  email: string | null;
+  name: string;
+  address: string;
+  city: string;
+  lat: number;
+  lng: number;
+  diet: UserDiet;
+  allergens: string[];
+  budget: number;
+  is_eval: boolean;
+  exp: number;
+}
+
+function signPayload(payload: SignedTokenPayload): string {
+  const body = Buffer.from(JSON.stringify(payload), 'utf-8').toString('base64url');
+  const sig = crypto.createHmac('sha256', TOKEN_SECRET).update(body).digest('base64url');
+  return `twg_${body}.${sig}`;
+}
+
+function verifySignedToken(token: string): SignedTokenPayload | null {
+  if (!token.startsWith('twg_') || !token.includes('.')) return null;
+  const raw = token.slice(4);
+  const dotIdx = raw.indexOf('.');
+  if (dotIdx <= 0) return null;
+  const body = raw.slice(0, dotIdx);
+  const sig = raw.slice(dotIdx + 1);
+  const expectedSig = crypto.createHmac('sha256', TOKEN_SECRET).update(body).digest('base64url');
+
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf-8')) as SignedTokenPayload;
+    if (!parsed.uid || typeof parsed.exp !== 'number' || parsed.exp < Date.now()) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export function issueToken(userId: string): string {
   const db = getDb();
-  const token = `twg_${crypto.randomBytes(24).toString('hex')}`;
+  const row = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as
+    | Record<string, unknown>
+    | undefined;
+  const expiresMs = Date.now() + 1000 * 60 * 60 * 24 * 30;
   const now = new Date();
-  const expires = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 30); // 30 days
+
+  let token: string;
+  if (row) {
+    const u = rowToUser(row);
+    token = signPayload({
+      uid: u.id,
+      email: u.email,
+      name: u.name,
+      address: u.address,
+      city: u.city,
+      lat: u.lat,
+      lng: u.lng,
+      diet: u.diet,
+      allergens: u.allergens,
+      budget: u.budget,
+      is_eval: u.is_eval,
+      exp: expiresMs,
+    });
+  } else {
+    token = `twg_${crypto.randomBytes(24).toString('hex')}`;
+  }
+
   db.prepare(
-    'INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)'
-  ).run(token, userId, now.toISOString(), expires.toISOString());
+    'INSERT OR REPLACE INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)'
+  ).run(token, userId, now.toISOString(), new Date(expiresMs).toISOString());
   return token;
 }
 
 export function getUserByToken(token: string): UserRow | null {
   if (!token) return null;
   const db = getDb();
+
+  // 1. Check local SQLite sessions table first
   const row = db
     .prepare(
       `SELECT u.*, s.expires_at FROM sessions s
@@ -45,11 +121,48 @@ export function getUserByToken(token: string): UserRow | null {
     )
     .get(token) as (Record<string, unknown> & { expires_at: string }) | undefined;
 
-  if (!row) return null;
-  if (new Date(row.expires_at).getTime() < Date.now()) {
-    return null;
+  if (row) {
+    if (new Date(row.expires_at).getTime() < Date.now()) {
+      return null;
+    }
+    return rowToUser(row);
   }
-  return rowToUser(row);
+
+  // 2. Stateless HMAC fallback (supports multi-instance serverless like Vercel)
+  const payload = verifySignedToken(token);
+  if (!payload) return null;
+
+  const existingUser = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.uid) as
+    | Record<string, unknown>
+    | undefined;
+  if (existingUser) {
+    return rowToUser(existingUser);
+  }
+
+  // Hydrate user into this serverless instance's DB
+  const now = new Date().toISOString();
+  db.prepare(`
+    INSERT OR IGNORE INTO users (id, email, password_hash, name, address, city, lat, lng, diet, allergens_json, budget, is_eval, created_at)
+    VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    payload.uid,
+    payload.email,
+    payload.name,
+    payload.address,
+    payload.city,
+    payload.lat,
+    payload.lng,
+    payload.diet,
+    JSON.stringify(payload.allergens || []),
+    payload.budget,
+    payload.is_eval ? 1 : 0,
+    now
+  );
+
+  const hydrated = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.uid) as
+    | Record<string, unknown>
+    | undefined;
+  return hydrated ? rowToUser(hydrated) : null;
 }
 
 export function createUserAccount(input: {

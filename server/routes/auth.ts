@@ -124,5 +124,6 @@ authRouter.patch('/profile', requireAuth, (req: AuthedRequest, res) => {
   const updated = rowToUser(
     db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) as Record<string, unknown>
   );
-  res.json({ user: publicUserDto(updated) });
+  const refreshedToken = issueToken(updated.id);
+  res.json({ token: refreshedToken, user: publicUserDto(updated) });
 });

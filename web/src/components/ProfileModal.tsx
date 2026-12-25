@@ -57,10 +57,14 @@ export function ProfileModal({ user, onClose, onUpdated }: ProfileModalProps) {
     setSaving(true);
     try {
       setLlmSettings(llm);
-      const data = await apiFetch<{ user: UserProfile }>('/api/auth/profile', {
+      const data = await apiFetch<{ token?: string; user: UserProfile }>('/api/auth/profile', {
         method: 'PATCH',
         body: JSON.stringify({ name, city, address, diet, allergens, budget }),
       });
+      if (data.token) {
+        const { setStoredToken } = await import('../api');
+        setStoredToken(data.token);
+      }
       onUpdated(data.user);
       onClose();
     } finally {
