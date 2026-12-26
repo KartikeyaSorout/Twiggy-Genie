@@ -50,8 +50,8 @@ export function HomeHero({
   };
 
   return (
-    <section className="bg-[var(--bg-canvas)] overflow-hidden">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-6">
+    <section className="bg-[var(--bg-canvas)] overflow-hidden min-h-[calc(100vh-64px)] flex flex-col justify-between py-5 sm:py-7 gap-5">
+      <div className="max-w-[1360px] w-full mx-auto px-4 sm:px-6">
         <div className="grid lg:grid-cols-12 gap-6 lg:gap-10 items-center">
           {/* Left Hero */}
           <motion.div
@@ -70,7 +70,7 @@ export function HomeHero({
               <span className="text-[var(--brand-accent)]">English &amp; Hinglish.</span>
             </h1>
 
-            <p className="text-sm text-[var(--text-secondary)] max-w-xl leading-relaxed">
+            <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-xl leading-relaxed">
               Chat or speak naturally to order across 3,000 dishes. Strict allergy protection, instant Jain &amp; veg filters, safe billing, and live delivery tracking.
             </p>
 
@@ -86,12 +86,12 @@ export function HomeHero({
                   value={heroPrompt}
                   onChange={(e) => setHeroPrompt(e.target.value)}
                   placeholder='Ask Genie: "Spicy veg under ₹300 in 30 mins, no peanuts"...'
-                  className="w-full py-1.5 text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] bg-transparent focus:outline-none"
+                  className="w-full py-2 text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] bg-transparent focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
-                className="btn-primary px-5 py-2 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                className="btn-primary px-5 py-2.5 rounded-xl sm:rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
               >
                 <span>Chat with Genie</span>
                 <ArrowRight className="w-4 h-4" />
@@ -100,16 +100,16 @@ export function HomeHero({
 
             {/* Subtle Trust Pills */}
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
                 <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> 4.9 Rated Outlets
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
                 <ShieldCheck className="w-3.5 h-3.5 text-[var(--brand-accent)]" /> Allergy &amp; Diet Guard
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
                 <Receipt className="w-3.5 h-3.5 text-[var(--brand-primary)]" /> Safe Bill Verified
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
                 <Truck className="w-3.5 h-3.5 text-[var(--brand-accent)]" /> Live Delivery Tracking
               </span>
             </div>
@@ -135,96 +135,96 @@ export function HomeHero({
             <ChatStationCard latestOrder={latestOrder} onTrackLive={onTrackLive} />
           </motion.div>
         </div>
-
-        {/* Today's Popular Genie Orders — Directly Auto-Scrolling Moving Menu (Fits on First Screen!) */}
-        <div className="mt-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div className="flex items-center gap-2.5">
-              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[var(--text-primary)]">
-                Today&apos;s Popular Genie Orders
-              </h2>
-              <span className="hidden sm:inline-block text-[11px] font-medium text-[var(--text-muted)]">
-                • Hover to pause, click any dish to order
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onViewFullMenu}
-              className="px-3.5 py-1.5 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] inline-flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <span>View Full Menu</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
       </div>
 
-      {/* Seamless Moving Menu Carousel Inside Today's Popular Genie Orders */}
-      <div className="marquee-wrapper relative pb-6">
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 bg-gradient-to-r from-[var(--bg-canvas)] to-transparent z-10" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 bg-gradient-to-l from-[var(--bg-canvas)] to-transparent z-10" />
+      {/* Bigger, Richer Auto-Scrolling Moving Menu Inside Today's Popular Genie Orders */}
+      <div className="w-full space-y-3.5">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[var(--text-primary)]">
+              Today&apos;s Popular Genie Orders
+            </h2>
+            <span className="hidden sm:inline-block text-xs font-medium text-[var(--text-muted)]">
+              • Hover to pause, click any dish to order
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onViewFullMenu}
+            className="px-4 py-2 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+          >
+            <span>View Full Menu</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
 
-        <div className="animate-marquee gap-4 px-4">
-          {doubled.map((dish, idx) => (
-            <motion.article
-              key={`${dish.id}-${idx}`}
-              whileHover={{ y: -3 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-              onClick={() => onSelectDish(dish)}
-              className="w-[295px] shrink-0 editorial-card rounded-2xl p-3 flex flex-col justify-between gap-2.5 cursor-pointer group bg-white"
-            >
-              <div className="flex items-start gap-3">
-                <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-[var(--bg-subtle)]">
-                  <img
-                    src={dish.image}
-                    alt={dish.name}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                </div>
+        <div className="marquee-wrapper relative pb-2">
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 bg-gradient-to-r from-[var(--bg-canvas)] to-transparent z-10" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 bg-gradient-to-l from-[var(--bg-canvas)] to-transparent z-10" />
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1 mb-0.5">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[10px] font-semibold text-[var(--brand-primary)]">
+          <div className="animate-marquee gap-5 px-4">
+            {doubled.map((dish, idx) => (
+              <motion.article
+                key={`${dish.id}-${idx}`}
+                whileHover={{ y: -4 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                onClick={() => onSelectDish(dish)}
+                className="w-[340px] sm:w-[375px] shrink-0 editorial-card rounded-3xl p-4 flex flex-col justify-between gap-3 cursor-pointer group bg-white"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shrink-0 bg-[var(--bg-subtle)]">
+                    <img
+                      src={dish.image}
+                      alt={dish.name}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--brand-soft)] text-[10px] font-bold text-[var(--brand-primary)]">
                       ★ {dish.rating} • {dish.dietTag}
                     </span>
-                  </div>
-                  <h3 className="font-display font-bold text-sm text-[var(--text-primary)] leading-snug truncate">
-                    {dish.name}
-                  </h3>
-                  <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    {dish.restaurant} • {dish.city}
-                  </div>
-                  <div className="font-display font-extrabold text-sm text-[var(--text-primary)] tabular-nums mt-0.5">
-                    ₹{dish.price}
+                    <h3 className="font-display font-bold text-base text-[var(--text-primary)] leading-snug truncate">
+                      {dish.name}
+                    </h3>
+                    <div className="text-xs text-[var(--text-muted)] truncate">
+                      {dish.restaurant} • {dish.city}
+                    </div>
+                    <p className="text-[11px] text-[var(--text-secondary)] line-clamp-2 leading-snug">
+                      {dish.temptingLine}
+                    </p>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]/60">
-                <div className="flex items-center gap-2.5 text-[11px] text-[var(--text-muted)] tabular-nums">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> {dish.etaMins}m
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Flame className="w-3 h-3 text-[var(--brand-accent)]" /> {dish.spice}
-                  </span>
+                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border-subtle)]/70">
+                  <div className="flex items-center gap-3">
+                    <span className="font-display font-extrabold text-base text-[var(--text-primary)] tabular-nums">
+                      ₹{dish.price}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] tabular-nums">
+                      <Clock className="w-3.5 h-3.5" /> {dish.etaMins}m
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
+                      <Flame className="w-3.5 h-3.5 text-[var(--brand-accent)]" /> {dish.spice}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={addingId === dish.id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onQuickAdd(dish);
+                    }}
+                    aria-label={`Add ${dish.name} to cart`}
+                    className="w-9 h-9 rounded-full bg-[var(--brand-soft)] hover:bg-[var(--brand-primary)] text-[var(--brand-primary)] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer disabled:opacity-50"
+                  >
+                    <Plus className="w-4 h-4 stroke-[2.25]" />
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  disabled={addingId === dish.id}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onQuickAdd(dish);
-                  }}
-                  aria-label={`Add ${dish.name} to cart`}
-                  className="w-8 h-8 rounded-full bg-[var(--brand-soft)] hover:bg-[var(--brand-primary)] text-[var(--brand-primary)] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer disabled:opacity-50"
-                >
-                  <Plus className="w-4 h-4 stroke-[2.25]" />
-                </button>
-              </div>
-            </motion.article>
-          ))}
+              </motion.article>
+            ))}
+          </div>
         </div>
       </div>
     </section>

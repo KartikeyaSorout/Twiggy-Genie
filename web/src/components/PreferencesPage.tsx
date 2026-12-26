@@ -40,15 +40,15 @@ const DIET_CARDS: Array<{
   {
     id: 'eggetarian',
     title: 'Eggetarian',
-    desc: 'Pure veg dishes plus egg-based options',
-    image: '/food/hakka-noodles.jpg',
+    desc: 'Pure veg dishes plus egg-based curries & bowls',
+    image: '/food/egg-curry.jpg',
     dotColor: 'bg-amber-500',
   },
   {
     id: 'nonveg',
     title: 'Non-Veg',
-    desc: 'Full menu including poultry & coastal seafood',
-    image: '/food/paradise-biryani.jpg',
+    desc: 'Tandoori chicken tikka, biryanis & coastal specials',
+    image: '/food/chicken-tikka.jpg',
     dotColor: 'bg-rose-600',
   },
 ];
