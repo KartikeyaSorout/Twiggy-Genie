@@ -66,8 +66,8 @@ export function HomeHero({
             </div>
 
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold leading-[1.06] tracking-tight text-[var(--text-primary)]">
-              Order anything,{' '}
-              <span className="text-[var(--brand-accent)]">English &amp; Hinglish.</span>
+              Order what you crave,{' '}
+              <span className="text-[var(--brand-accent)]">safe &amp; fast.</span>
             </h1>
 
             <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-xl leading-relaxed">
