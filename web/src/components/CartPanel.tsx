@@ -200,7 +200,9 @@ export function CartPanel({ user, cart, orders, onCartUpdated, onOrderPlaced, on
                   <div key={item.dish_id} className="flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
                       <div className="font-semibold text-[var(--text-primary)] truncate">{item.name}</div>
-                      <div className="text-[11px] text-[var(--text-muted)] tabular-nums">₹{item.unit_price} each</div>
+                      <div className="text-[11px] text-[var(--text-muted)] tabular-nums truncate">
+                        ₹{item.unit_price} each{item.restaurant_name ? ` • ${item.restaurant_name}` : ''}
+                      </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button

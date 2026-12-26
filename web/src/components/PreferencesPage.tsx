@@ -47,8 +47,8 @@ const DIET_CARDS: Array<{
   {
     id: 'nonveg',
     title: 'Non-Veg',
-    desc: 'Tandoori chicken tikka, biryanis & coastal specials',
-    image: '/food/chicken-tikka.jpg',
+    desc: 'Char-grilled chicken tikka, butter chicken & coastal curries',
+    image: '/food/butter-chicken-naan.jpg',
     dotColor: 'bg-rose-600',
   },
 ];

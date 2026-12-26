@@ -150,7 +150,6 @@ export function App() {
         body: JSON.stringify({
           dish_name: dish.name,
           quantity: 1,
-          replace_cart: true,
         }),
       });
       setCart(res.cart);

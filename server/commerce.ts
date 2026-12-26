@@ -372,6 +372,14 @@ export function viewCart(user: UserRow) {
     return {
       empty: true,
       restaurant: null,
+      restaurants: [] as Array<{
+        id: string;
+        name: string;
+        area: string;
+        city: string;
+        is_open: boolean;
+        delivery_fee: number;
+      }>,
       items: [],
       subtotal: 0,
       delivery_fee: 0,
@@ -385,21 +393,51 @@ export function viewCart(user: UserRow) {
     };
   }
 
-  const first = rows[0];
-  const distanceKm = computeDistanceKm(user.lat, user.lng, Number(first.rest_lat), Number(first.rest_lng));
-  const travelMins = computeTravelMins(distanceKm);
-  let maxPrep = 0;
+  const restaurantMap = new Map<
+    string,
+    {
+      id: string;
+      name: string;
+      area: string;
+      city: string;
+      is_open: boolean;
+      delivery_fee: number;
+      travel_mins: number;
+    }
+  >();
+
+  let maxEta = 0;
   let subtotal = 0;
 
   const items = rows.map((row) => {
+    const restId = String(row.restaurant_id);
+    let restMeta = restaurantMap.get(restId);
+    if (!restMeta) {
+      const distanceKm = computeDistanceKm(user.lat, user.lng, Number(row.rest_lat), Number(row.rest_lng));
+      restMeta = {
+        id: restId,
+        name: String(row.restaurant_name),
+        area: String(row.restaurant_area),
+        city: String(row.restaurant_city),
+        is_open: Boolean(row.is_open),
+        delivery_fee: Number(row.delivery_fee),
+        travel_mins: computeTravelMins(distanceKm),
+      };
+      restaurantMap.set(restId, restMeta);
+    }
+
     const qty = Number(row.quantity);
     const unitPrice = Number(row.price);
     const lineTotal = qty * unitPrice;
     subtotal += lineTotal;
-    maxPrep = Math.max(maxPrep, Number(row.prep_time_mins));
+    maxEta = Math.max(maxEta, Number(row.prep_time_mins) + restMeta.travel_mins);
+
     return {
       cart_item_id: String(row.cart_item_id),
       dish_id: String(row.dish_id),
+      restaurant_id: restId,
+      restaurant_name: restMeta.name,
+      restaurant_area: restMeta.area,
       name: String(row.name),
       quantity: qty,
       unit_price: unitPrice,
@@ -412,20 +450,35 @@ export function viewCart(user: UserRow) {
     };
   });
 
-  const deliveryFee = Number(first.delivery_fee);
+  const restaurants = Array.from(restaurantMap.values()).map(({ travel_mins: _t, ...rest }) => rest);
+  const firstRest = restaurants[0];
+  const allOpen = restaurants.every((r) => r.is_open);
+  const restaurantSummary =
+    restaurants.length === 1
+      ? {
+          id: firstRest.id,
+          name: firstRest.name,
+          area: firstRest.area,
+          city: firstRest.city,
+          is_open: firstRest.is_open,
+        }
+      : {
+          id: firstRest.id,
+          name: `${firstRest.name} + ${restaurants.length - 1} more`,
+          area: 'Multiple outlets',
+          city: firstRest.city,
+          is_open: allOpen,
+        };
+
+  const deliveryFee = restaurants.reduce((sum, r) => sum + r.delivery_fee, 0);
   const taxes = Math.round(subtotal * 0.05);
   const total = subtotal + deliveryFee + taxes;
-  const etaMins = maxPrep + travelMins;
+  const etaMins = maxEta;
 
   return {
     empty: false,
-    restaurant: {
-      id: String(first.restaurant_id),
-      name: String(first.restaurant_name),
-      area: String(first.restaurant_area),
-      city: String(first.restaurant_city),
-      is_open: Boolean(first.is_open),
-    },
+    restaurant: restaurantSummary,
+    restaurants,
     items,
     subtotal,
     delivery_fee: deliveryFee,
@@ -469,19 +522,38 @@ export function addToCart(
       | Record<string, unknown>
       | undefined;
   } else if (input.dish_name) {
+    const q = input.dish_name.trim();
     if (input.restaurant_id) {
       dishRow = db
-        .prepare('SELECT * FROM dishes WHERE restaurant_id = ? AND LOWER(name) LIKE LOWER(?) LIMIT 1')
-        .get(input.restaurant_id, `%${input.dish_name.trim()}%`) as Record<string, unknown> | undefined;
+        .prepare(
+          `SELECT * FROM dishes
+           WHERE restaurant_id = ? AND LOWER(name) LIKE LOWER(?)
+           ORDER BY CASE WHEN LOWER(name) = LOWER(?) THEN 0 ELSE 1 END, is_available DESC, rating DESC
+           LIMIT 1`
+        )
+        .get(input.restaurant_id, `%${q}%`, q) as Record<string, unknown> | undefined;
     } else {
       dishRow = db
         .prepare(
           `SELECT d.* FROM dishes d
            JOIN restaurants r ON r.id = d.restaurant_id
            WHERE LOWER(r.city) = LOWER(?) AND LOWER(d.name) LIKE LOWER(?)
-           ORDER BY r.is_open DESC, d.rating DESC LIMIT 1`
+           ORDER BY r.is_open DESC, d.is_available DESC, CASE WHEN LOWER(d.name) = LOWER(?) THEN 0 ELSE 1 END, d.rating DESC
+           LIMIT 1`
         )
-        .get(user.city, `%${input.dish_name.trim()}%`) as Record<string, unknown> | undefined;
+        .get(user.city, `%${q}%`, q) as Record<string, unknown> | undefined;
+
+      if (!dishRow) {
+        dishRow = db
+          .prepare(
+            `SELECT d.* FROM dishes d
+             JOIN restaurants r ON r.id = d.restaurant_id
+             WHERE LOWER(d.name) LIKE LOWER(?)
+             ORDER BY r.is_open DESC, d.is_available DESC, CASE WHEN LOWER(d.name) = LOWER(?) THEN 0 ELSE 1 END, d.rating DESC
+             LIMIT 1`
+          )
+          .get(`%${q}%`, q) as Record<string, unknown> | undefined;
+      }
     }
   }
 
@@ -544,25 +616,13 @@ export function addToCart(
     return { ok: false, error: { code: 'INVALID_QUANTITY', message: 'Quantity must be at least 1.' } };
   }
 
-  // Check if cart already has items from a different restaurant
-  const existingOther = db
-    .prepare('SELECT DISTINCT restaurant_id FROM cart_items WHERE user_id = ? AND restaurant_id != ?')
-    .get(user.id, restId) as { restaurant_id: string } | undefined;
-
-  if (existingOther) {
-    if (input.replace_cart) {
+  // Multi-outlet carts are supported by default; only clear when replace_cart=true
+  if (input.replace_cart) {
+    const existingOther = db
+      .prepare('SELECT DISTINCT restaurant_id FROM cart_items WHERE user_id = ? AND restaurant_id != ?')
+      .get(user.id, restId) as { restaurant_id: string } | undefined;
+    if (existingOther) {
       db.prepare('DELETE FROM cart_items WHERE user_id = ?').run(user.id);
-    } else {
-      const otherRest = db
-        .prepare('SELECT name FROM restaurants WHERE id = ?')
-        .get(existingOther.restaurant_id) as { name: string } | undefined;
-      return {
-        ok: false,
-        error: {
-          code: 'MIXED_RESTAURANT_CART',
-          message: `Your cart already has items from "${otherRest?.name || existingOther.restaurant_id}". Clear cart or pass replace_cart=true to order from "${restRow.name}".`,
-        },
-      };
     }
   }
 
@@ -622,12 +682,14 @@ export function previewOrder(user: UserRow) {
     };
   }
 
-  if (!cart.restaurant.is_open) {
+  const closedOutlet = cart.restaurants.find((r) => !r.is_open);
+  if (closedOutlet || !cart.restaurant.is_open) {
+    const targetName = closedOutlet?.name || cart.restaurant.name;
     return {
       ok: false as const,
       error: {
         code: 'RESTAURANT_CLOSED' as const,
-        message: `Blocked: "${cart.restaurant.name}" is currently closed.`,
+        message: `Blocked: "${targetName}" is currently closed.`,
       },
     };
   }
@@ -764,12 +826,14 @@ export function placeOrder(
     };
   }
 
-  if (!cart.restaurant.is_open) {
+  const closedOrderOutlet = cart.restaurants.find((r) => !r.is_open);
+  if (closedOrderOutlet || !cart.restaurant.is_open) {
+    const targetName = closedOrderOutlet?.name || cart.restaurant.name;
     return {
       ok: false as const,
       error: {
         code: 'RESTAURANT_CLOSED' as const,
-        message: `Blocked: "${cart.restaurant.name}" is closed and cannot accept orders.`,
+        message: `Blocked: "${targetName}" is closed and cannot accept orders.`,
       },
     };
   }

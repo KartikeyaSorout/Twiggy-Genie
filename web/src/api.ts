@@ -24,6 +24,9 @@ export interface UserProfile {
 export interface CartItem {
   cart_item_id: string;
   dish_id: string;
+  restaurant_id?: string;
+  restaurant_name?: string;
+  restaurant_area?: string;
   name: string;
   quantity: number;
   unit_price: number;
@@ -43,6 +46,14 @@ export interface CartState {
     city: string;
     is_open: boolean;
   } | null;
+  restaurants?: Array<{
+    id: string;
+    name: string;
+    area: string;
+    city: string;
+    is_open: boolean;
+    delivery_fee: number;
+  }>;
   items: CartItem[];
   subtotal: number;
   delivery_fee: number;

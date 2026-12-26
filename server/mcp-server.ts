@@ -120,14 +120,14 @@ export function createTwiggyMcpServer(sessionUser: UserRow): McpServer {
     {
       title: 'Add Dish to Cart',
       description:
-        'Add or update a dish in the authenticated user cart. Deterministic guardrails block closed restaurants, user allergens, and diet violations.',
+        'Add or update a dish in the authenticated user cart (supports dishes from multiple restaurants in one cart). Deterministic guardrails block closed restaurants, user allergens, and diet violations.',
       inputSchema: {
         dish_id: z.string().optional().describe('Exact Dish ID (e.g., dish_0001)'),
         dish_name: z.string().optional().describe('Dish name if dish_id is unknown'),
         restaurant_id: z.string().optional().describe('Optional restaurant_id when resolving by dish_name'),
         quantity: z.number().int().min(0).max(50).optional().describe('Quantity to add (default 1, or set exact quantity when set_quantity=true)'),
         set_quantity: z.boolean().optional().describe('If true, sets exact quantity (0 removes item)'),
-        replace_cart: z.boolean().optional().describe('If true, clears existing items from another restaurant before adding'),
+        replace_cart: z.boolean().optional().describe('Only set true if user explicitly wants to clear existing items from other restaurants before adding'),
       },
       outputSchema: {
         message: z.string(),

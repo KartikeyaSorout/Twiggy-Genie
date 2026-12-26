@@ -155,7 +155,7 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
     try {
       const data = await apiFetch<{ message: string; cart: CartState }>('/api/cart/items', {
         method: 'POST',
-        body: JSON.stringify({ dish_id: dishId, quantity: 1, replace_cart: true }),
+        body: JSON.stringify({ dish_id: dishId, quantity: 1 }),
       });
       onCartUpdated(data.cart);
       setToast({ type: 'ok', text: data.message });

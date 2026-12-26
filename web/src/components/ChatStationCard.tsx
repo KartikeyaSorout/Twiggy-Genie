@@ -68,7 +68,7 @@ export function ChatStationCard({ latestOrder, onTrackLive }: ChatStationCardPro
   const activePrice = latestOrder ? `₹${latestOrder.total}` : '₹340';
 
   return (
-    <div className="relative pb-6">
+    <div className="relative pb-3">
       <div className="editorial-card rounded-3xl overflow-hidden bg-white p-4 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-subtle)] text-[11px] font-semibold text-[var(--text-secondary)]">

@@ -50,7 +50,7 @@ export function HomeHero({
   };
 
   return (
-    <section className="bg-[var(--bg-canvas)] overflow-hidden min-h-[calc(100vh-64px)] flex flex-col justify-between py-5 sm:py-7 gap-5">
+    <section className="bg-[var(--bg-canvas)] overflow-hidden pt-4 pb-6 sm:pt-6 sm:pb-7 flex flex-col gap-4 sm:gap-5">
       <div className="max-w-[1360px] w-full mx-auto px-4 sm:px-6">
         <div className="grid lg:grid-cols-12 gap-6 lg:gap-10 items-center">
           {/* Left Hero */}
