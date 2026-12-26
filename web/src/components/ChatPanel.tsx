@@ -23,6 +23,7 @@ import {
   type ToolCallTrace,
   type UserProfile,
 } from '../api';
+import { MARQUEE_DISHES } from './FoodMarquee';
 
 interface ChatPanelProps {
   user: UserProfile | null;
@@ -386,11 +387,12 @@ export function ChatPanel({
   };
 
   const chips = suggestions?.chips || DEFAULT_CHIPS;
+  const temptingDishes = MARQUEE_DISHES.slice(0, 6);
 
   return (
-    <div className="editorial-card rounded-3xl overflow-hidden flex flex-col h-[calc(100vh-145px)] min-h-[540px] bg-white">
+    <div className="editorial-card rounded-3xl overflow-hidden flex flex-col h-[calc(100vh-125px)] min-h-[560px] bg-white">
       {/* Clean Concierge Header */}
-      <div className="px-5 py-3.5 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="px-5 py-3 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-full bg-white border border-[var(--border-subtle)] p-1 flex items-center justify-center">
             <img src="/logo.jpg" alt="" className="w-full h-full object-contain mix-blend-multiply" />
@@ -434,20 +436,46 @@ export function ChatPanel({
         </div>
       </div>
 
+      {/* Tempting Visual Cravings Strip (Images visible right inside Order with Genie!) */}
+      <div className="px-4 py-2.5 bg-white border-b border-[var(--border-subtle)] shrink-0">
+        <div className="flex items-center gap-2.5 overflow-x-auto scrollbar-thin pb-0.5">
+          {temptingDishes.map((dish) => (
+            <motion.button
+              key={dish.id}
+              type="button"
+              whileHover={{ y: -2 }}
+              disabled={streaming}
+              onClick={() => void sendMessage(`Order ${dish.name}`)}
+              className="flex items-center gap-2.5 pr-3 pl-1.5 py-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--brand-soft)] hover:border-[var(--brand-accent)]/40 transition shrink-0 cursor-pointer disabled:opacity-50 group text-left"
+            >
+              <img
+                src={dish.image}
+                alt={dish.name}
+                className="w-10 h-10 rounded-xl object-cover shrink-0 transition-transform duration-300 group-hover:scale-105"
+              />
+              <div>
+                <div className="text-[11px] font-bold text-[var(--text-primary)] whitespace-nowrap">{dish.name}</div>
+                <div className="text-[10px] font-semibold text-[var(--brand-accent)] tabular-nums">₹{dish.price} • Tap to Order</div>
+              </div>
+            </motion.button>
+          ))}
+        </div>
+      </div>
+
       {/* Messages Stream */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-[#F7FAF7]/70 scrollbar-thin">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F7FAF7]/70 scrollbar-thin">
         {messages.length === 0 && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="max-w-xl mx-auto mt-6 sm:mt-10 text-center space-y-5"
+            className="max-w-xl mx-auto mt-4 sm:mt-8 text-center space-y-4"
           >
-            <div className="w-14 h-14 rounded-2xl bg-white border border-[var(--border-subtle)] p-2 flex items-center justify-center mx-auto shadow-sm">
+            <div className="w-12 h-12 rounded-2xl bg-white border border-[var(--border-subtle)] p-2 flex items-center justify-center mx-auto shadow-sm">
               <img src="/logo.jpg" alt="Twiggy Genie" className="w-full h-full object-contain mix-blend-multiply" />
             </div>
             <div>
               <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
-                Hey {user ? user.name.split(' ')[0] : 'there'}, what would you like to eat?
+                Hey {user ? user.name.split(' ')[0] : 'there'}, what are you craving?
               </h2>
               <p className="text-xs text-[var(--text-secondary)] mt-1">
                 Active Preferences:{' '}
@@ -522,7 +550,6 @@ export function ChatPanel({
         <div ref={bottomRef} />
       </div>
 
-      {/* Quick Follow-Up Suggestions */}
       {messages.length > 0 && (
         <div className="px-4 py-2 bg-white border-t border-[var(--border-subtle)]/70 flex items-center gap-2 overflow-x-auto scrollbar-thin">
           {QUICK_FOLLOWUPS.map((q) => (

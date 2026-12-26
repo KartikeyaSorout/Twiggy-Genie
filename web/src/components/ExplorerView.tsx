@@ -1,6 +1,21 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Clock, FilterX, Lock, Plus, Search, ShieldCheck, Star } from 'lucide-react';
+import {
+  CakeSlice,
+  ChefHat,
+  Clock,
+  FilterX,
+  Fish,
+  Flame,
+  Leaf,
+  Lock,
+  Plus,
+  Search,
+  ShieldCheck,
+  Soup,
+  Star,
+  Utensils,
+} from 'lucide-react';
 import { apiFetch, getStoredToken, type CartState, type DishItem, type RestaurantSummary, type UserProfile } from '../api';
 
 interface ExplorerViewProps {
@@ -21,6 +36,41 @@ const CUISINES = [
   'Healthy',
   'Desserts',
 ];
+
+function AnimatedOutletEmblem({ cuisine, isOpen }: { cuisine: string; isOpen: boolean }) {
+  const c = cuisine.toLowerCase();
+  const Icon = c.includes('dessert')
+    ? CakeSlice
+    : c.includes('seafood')
+      ? Fish
+      : c.includes('healthy')
+        ? Leaf
+        : c.includes('chinese')
+          ? Soup
+          : c.includes('biryani') || c.includes('north')
+            ? Flame
+            : c.includes('south')
+              ? Utensils
+              : ChefHat;
+
+  return (
+    <motion.div
+      animate={
+        isOpen
+          ? { y: [0, -2.5, 0], rotate: [0, -3, 3, 0] }
+          : undefined
+      }
+      transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+      className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+        isOpen
+          ? 'bg-[var(--brand-soft)] border-[#BFD1C4] text-[var(--brand-primary)]'
+          : 'bg-stone-100 border-stone-200 text-stone-400'
+      }`}
+    >
+      <Icon className="w-5 h-5" />
+    </motion.div>
+  );
+}
 
 export function getDishPhoto(name: string, cuisine: string): string {
   const n = `${name} ${cuisine}`.toLowerCase();
@@ -129,7 +179,7 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-display text-xl font-extrabold text-[var(--text-primary)]">
-              Explore 120 Restaurants &amp; 3,000 Dishes
+              Explore Outlets
             </h1>
             <p className="text-xs text-[var(--text-secondary)]">
               Diet Preference: <strong className="text-[var(--text-primary)]">{(user?.diet || 'veg').toUpperCase()}</strong> • Avoiding:{' '}
@@ -241,31 +291,35 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
                 type="button"
                 whileHover={{ y: -1 }}
                 onClick={() => void openMenu(r)}
-                className={`w-full text-left p-3.5 rounded-2xl border transition cursor-pointer ${
+                className={`w-full text-left p-3.5 rounded-2xl border transition cursor-pointer flex items-start gap-3 ${
                   selectedRest?.id === r.id
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] shadow-2xs'
                     : 'border-[var(--border-subtle)] bg-white hover:border-[var(--border-strong)]'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="font-display font-bold text-sm text-[var(--text-primary)]">{r.name}</div>
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--status-safe-bg)] text-[var(--status-safe)] text-[11px] font-bold tabular-nums shrink-0">
-                    <Star className="w-3 h-3 fill-[#164429] text-[#164429]" /> {r.rating}
-                  </span>
-                </div>
-                <div className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  {r.city} • {r.cuisines.join(', ')}
-                </div>
-                <div className="flex flex-wrap items-center gap-2 mt-2 text-[11px]">
-                  <span className="inline-flex items-center gap-1 text-[var(--text-primary)] font-medium tabular-nums">
-                    <Clock className="w-3 h-3" /> {r.eta_mins}m
-                  </span>
-                  <span className="text-[var(--text-muted)] tabular-nums">• {r.matching_safe_dishes_count} safe dishes</span>
-                  {!r.is_open && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--status-danger-bg)] text-[var(--status-danger)] font-bold">
-                      <Lock className="w-3 h-3" /> Closed
+                <AnimatedOutletEmblem cuisine={r.cuisines[0] || ''} isOpen={r.is_open} />
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-display font-bold text-sm text-[var(--text-primary)] truncate">{r.name}</div>
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--status-safe-bg)] text-[var(--status-safe)] text-[11px] font-bold tabular-nums shrink-0">
+                      <Star className="w-3 h-3 fill-[#164429] text-[#164429]" /> {r.rating}
                     </span>
-                  )}
+                  </div>
+                  <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                    {r.city} • {r.cuisines.join(', ')}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 mt-2 text-[11px]">
+                    <span className="inline-flex items-center gap-1 text-[var(--text-primary)] font-medium tabular-nums">
+                      <Clock className="w-3 h-3" /> {r.eta_mins}m
+                    </span>
+                    <span className="text-[var(--text-muted)] tabular-nums">• {r.matching_safe_dishes_count} safe dishes</span>
+                    {!r.is_open && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--status-danger-bg)] text-[var(--status-danger)] font-bold">
+                        <Lock className="w-3 h-3" /> Closed
+                      </span>
+                    )}
+                  </div>
                 </div>
               </motion.button>
             ))
@@ -287,7 +341,10 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
             <div>
               <div className="mb-4 pb-4 border-b border-[var(--border-subtle)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-display text-base font-bold text-[var(--text-primary)]">{selectedRest.name}</h2>
+                  <div className="flex items-center gap-3">
+                    <AnimatedOutletEmblem cuisine={selectedRest.cuisines[0] || ''} isOpen={selectedRest.is_open} />
+                    <h2 className="font-display text-base font-bold text-[var(--text-primary)]">{selectedRest.name}</h2>
+                  </div>
                   {!selectedRest.is_open ? (
                     <span className="px-2.5 py-1 rounded-full bg-[var(--status-danger-bg)] text-[var(--status-danger)] text-xs font-bold">
                       Currently Closed
@@ -298,7 +355,7 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[var(--text-secondary)] mt-1">{selectedRest.description}</p>
+                <p className="text-xs text-[var(--text-secondary)] mt-2">{selectedRest.description}</p>
                 {toast && (
                   <div
                     role="status"

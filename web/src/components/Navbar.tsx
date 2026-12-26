@@ -1,8 +1,8 @@
-import { ArrowRight, Compass, Home, Menu, MessageSquareText, ShieldCheck, ShoppingBag, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowRight, BarChart3, Compass, Home, Menu, MessageSquareText, ShieldCheck, ShoppingBag, SlidersHorizontal, X } from 'lucide-react';
 import { useState } from 'react';
 import type { UserProfile } from '../api';
 
-export type AppPage = 'home' | 'chat' | 'explore' | 'preferences';
+export type AppPage = 'home' | 'chat' | 'explore' | 'preferences' | 'evals';
 
 interface NavbarProps {
   user: UserProfile | null;
@@ -15,8 +15,9 @@ interface NavbarProps {
 const NAV_ITEMS: Array<{ id: AppPage; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'chat', label: 'Chat Assistant', icon: MessageSquareText },
-  { id: 'explore', label: 'Explore 120 Outlets', icon: Compass },
+  { id: 'explore', label: 'Explore Outlets', icon: Compass },
   { id: 'preferences', label: 'Diet & Allergies', icon: SlidersHorizontal },
+  { id: 'evals', label: 'Evals', icon: BarChart3 },
 ];
 
 export function Navbar({ user, activePage, cartCount, onNavigate, onOpenCart }: NavbarProps) {
@@ -55,7 +56,7 @@ export function Navbar({ user, activePage, cartCount, onNavigate, onOpenCart }: 
         </button>
 
         {/* Dedicated Page Navigation */}
-        <nav aria-label="Main Navigation" className="hidden lg:flex items-center gap-1.5 bg-[var(--bg-subtle)] p-1 rounded-full border border-[var(--border-subtle)]">
+        <nav aria-label="Main Navigation" className="hidden xl:flex items-center gap-1 bg-[var(--bg-subtle)] p-1 rounded-full border border-[var(--border-subtle)]">
           {NAV_ITEMS.map((item) => {
             const active = activePage === item.id;
             return (
@@ -63,7 +64,7 @@ export function Navbar({ user, activePage, cartCount, onNavigate, onOpenCart }: 
                 key={item.id}
                 type="button"
                 onClick={() => go(item.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
                   active
                     ? 'bg-[var(--brand-primary)] text-white shadow-xs'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/70'
@@ -110,7 +111,7 @@ export function Navbar({ user, activePage, cartCount, onNavigate, onOpenCart }: 
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label="Toggle Navigation Menu"
-            className="lg:hidden p-2 rounded-xl border border-[var(--border-subtle)] bg-white text-[var(--text-primary)] cursor-pointer"
+            className="xl:hidden p-2 rounded-xl border border-[var(--border-subtle)] bg-white text-[var(--text-primary)] cursor-pointer"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
@@ -118,8 +119,8 @@ export function Navbar({ user, activePage, cartCount, onNavigate, onOpenCart }: 
       </div>
 
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white border-t border-[var(--border-subtle)] px-4 py-3">
-          <div className="grid grid-cols-2 gap-2">
+        <div className="xl:hidden bg-white border-t border-[var(--border-subtle)] px-4 py-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.id}

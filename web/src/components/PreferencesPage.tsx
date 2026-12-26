@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { CheckCircle2, LogOut, Shield, UserPlus } from 'lucide-react';
 import {
   apiFetch,
@@ -14,7 +15,54 @@ interface PreferencesPageProps {
 }
 
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Pune', 'Chennai'];
-const ALLERGEN_OPTIONS = ['peanuts', 'dairy', 'nuts', 'gluten', 'soy', 'egg', 'shellfish', 'sesame'];
+
+const DIET_CARDS: Array<{
+  id: DietProfile;
+  title: string;
+  desc: string;
+  image: string;
+  dotColor: string;
+}> = [
+  {
+    id: 'veg',
+    title: 'Pure Veg',
+    desc: 'Plant-based & dairy dishes, zero meat or egg',
+    image: '/food/vidyarthi-dosa.jpg',
+    dotColor: 'bg-[#2F7D43]',
+  },
+  {
+    id: 'jain',
+    title: 'Jain Sattvik',
+    desc: 'No onion, garlic, or root vegetables',
+    image: '/food/idli-sambar.jpg',
+    dotColor: 'bg-[#164429]',
+  },
+  {
+    id: 'eggetarian',
+    title: 'Eggetarian',
+    desc: 'Pure veg dishes plus egg-based options',
+    image: '/food/hakka-noodles.jpg',
+    dotColor: 'bg-amber-500',
+  },
+  {
+    id: 'nonveg',
+    title: 'Non-Veg',
+    desc: 'Full menu including poultry & coastal seafood',
+    image: '/food/paradise-biryani.jpg',
+    dotColor: 'bg-rose-600',
+  },
+];
+
+const ALLERGEN_CARDS: Array<{ id: string; label: string; emoji: string; note: string }> = [
+  { id: 'peanuts', label: 'Peanuts', emoji: '🥜', note: 'Salans, satays, chutneys' },
+  { id: 'dairy', label: 'Dairy / Milk', emoji: '🥛', note: 'Paneer, butter, ghee, lassi' },
+  { id: 'nuts', label: 'Tree Nuts', emoji: '🌰', note: 'Cashews, almonds, kulfi' },
+  { id: 'gluten', label: 'Gluten / Wheat', emoji: '🌾', note: 'Naan, roti, noodles, pav' },
+  { id: 'soy', label: 'Soy', emoji: '🫘', note: 'Sauces, tofu, Asian woks' },
+  { id: 'egg', label: 'Egg', emoji: '🥚', note: 'Cakes, fried rice, mayo' },
+  { id: 'shellfish', label: 'Shellfish', emoji: '🦐', note: 'Prawns, crab, seafood' },
+  { id: 'sesame', label: 'Sesame', emoji: '⚪', note: 'Tahini, til, spice oils' },
+];
 
 export function PreferencesPage({ user, onUpdated, onLogout }: PreferencesPageProps) {
   const [tab, setTab] = useState<'profile' | 'account'>(user ? 'profile' : 'account');
@@ -85,7 +133,7 @@ export function PreferencesPage({ user, onUpdated, onLogout }: PreferencesPagePr
   };
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-4xl mx-auto">
       <div className="editorial-card rounded-3xl overflow-hidden bg-white">
         <div className="px-6 py-5 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -93,7 +141,7 @@ export function PreferencesPage({ user, onUpdated, onLogout }: PreferencesPagePr
               Diet, Allergies &amp; Account
             </h1>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Personalize your food preferences, delivery address, and protected allergens.
+              Choose your visual dietary lock and protected allergens — enforced automatically across every order.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -107,7 +155,7 @@ export function PreferencesPage({ user, onUpdated, onLogout }: PreferencesPagePr
                     : 'bg-white border border-[var(--border-subtle)] text-[var(--text-secondary)]'
                 }`}
               >
-                <Shield className="w-3.5 h-3.5" /> Diet &amp; Address
+                <Shield className="w-3.5 h-3.5" /> Diet &amp; Allergies
               </button>
             )}
             <button
@@ -138,8 +186,82 @@ export function PreferencesPage({ user, onUpdated, onLogout }: PreferencesPagePr
         )}
 
         {tab === 'profile' && user ? (
-          <form onSubmit={handleSaveProfile} className="p-6 space-y-5">
-            <div className="grid sm:grid-cols-2 gap-4">
+          <form onSubmit={handleSaveProfile} className="p-6 space-y-6">
+            {/* Visual Diet Selector Cards with Real Food Images */}
+            <div className="space-y-2.5">
+              <span className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                1. Choose Your Dietary Profile
+              </span>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                {DIET_CARDS.map((card) => {
+                  const selected = diet === card.id;
+                  return (
+                    <motion.button
+                      key={card.id}
+                      type="button"
+                      whileHover={{ y: -2 }}
+                      onClick={() => setDiet(card.id)}
+                      className={`rounded-2xl overflow-hidden border text-left transition cursor-pointer flex flex-col ${
+                        selected
+                          ? 'border-[var(--brand-primary)] ring-2 ring-[var(--brand-primary)]/20 bg-[var(--brand-soft)]'
+                          : 'border-[var(--border-subtle)] bg-white hover:border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <div className="relative h-24 w-full overflow-hidden">
+                        <img src={card.image} alt={card.title} className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
+                        <span className="absolute top-2 left-2 w-5 h-5 rounded-md bg-white/95 flex items-center justify-center shadow-2xs">
+                          <span className={`w-2.5 h-2.5 rounded-full ${card.dotColor}`} />
+                        </span>
+                        {selected && (
+                          <CheckCircle2 className="w-5 h-5 text-white fill-[#164429] absolute top-2 right-2" />
+                        )}
+                      </div>
+                      <div className="p-3">
+                        <div className="font-display font-bold text-xs text-[var(--text-primary)]">{card.title}</div>
+                        <div className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-snug">{card.desc}</div>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Visual Allergen Shield Cards */}
+            <div className="space-y-2.5">
+              <span className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                2. Select Allergens to Block Automatically
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {ALLERGEN_CARDS.map((item) => {
+                  const active = allergens.includes(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => toggleAllergen(item.id)}
+                      className={`p-3 rounded-2xl border text-left transition cursor-pointer flex items-start gap-2.5 ${
+                        active
+                          ? 'bg-[var(--status-danger-bg)] border-rose-300 text-[var(--status-danger)]'
+                          : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-white'
+                      }`}
+                    >
+                      <span className="text-lg leading-none mt-0.5">{item.emoji}</span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold flex items-center gap-1">
+                          <span>{item.label}</span>
+                          {active && <span className="text-[10px]">• Blocked</span>}
+                        </div>
+                        <div className="text-[10px] opacity-75 truncate">{item.note}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Delivery & Budget Details */}
+            <div className="grid sm:grid-cols-3 gap-4 pt-2 border-t border-[var(--border-subtle)]">
               <div>
                 <label htmlFor="pref-name" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                   Full Name
@@ -148,7 +270,7 @@ export function PreferencesPage({ user, onUpdated, onLogout }: PreferencesPagePr
                   id="pref-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] text-sm"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] text-sm"
                 />
               </div>
               <div>
@@ -159,42 +281,11 @@ export function PreferencesPage({ user, onUpdated, onLogout }: PreferencesPagePr
                   id="pref-city"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] text-sm bg-white"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] text-sm bg-white"
                 >
                   {CITIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="pref-address" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                Delivery Address
-              </label>
-              <input
-                id="pref-address"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] text-sm"
-              />
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="pref-diet" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                  Dietary Preference
-                </label>
-                <select
-                  id="pref-diet"
-                  value={diet}
-                  onChange={(e) => setDiet(e.target.value as DietProfile)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] text-sm bg-white"
-                >
-                  <option value="veg">Pure Veg</option>
-                  <option value="jain">Jain (No Onion/Garlic)</option>
-                  <option value="eggetarian">Eggetarian</option>
-                  <option value="nonveg">Non-Veg</option>
                 </select>
               </div>
               <div>
@@ -206,37 +297,24 @@ export function PreferencesPage({ user, onUpdated, onLogout }: PreferencesPagePr
                   type="number"
                   value={budget}
                   onChange={(e) => setBudget(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] text-sm tabular-nums"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] text-sm tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <span className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">
-                Allergens to Block Automatically
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {ALLERGEN_OPTIONS.map((a) => {
-                  const active = allergens.includes(a);
-                  return (
-                    <button
-                      key={a}
-                      type="button"
-                      onClick={() => toggleAllergen(a)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition ${
-                        active
-                          ? 'bg-[var(--status-danger-bg)] border-rose-300 text-[var(--status-danger)]'
-                          : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      {active ? `✕ ${a}` : a}
-                    </button>
-                  );
-                })}
-              </div>
+              <label htmlFor="pref-address" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                Delivery Address
+              </label>
+              <input
+                id="pref-address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] text-sm"
+              />
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
               <button
                 type="button"
                 onClick={onLogout}

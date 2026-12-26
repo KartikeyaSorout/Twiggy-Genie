@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { Router } from 'express';
 import { z } from 'zod';
 import { createUserAccount, publicUserDto } from '../auth.js';
@@ -39,4 +41,14 @@ evalRouter.post('/token', (req, res) => {
     token,
     user: publicUserDto(user),
   });
+});
+
+evalRouter.get('/summary', (_req, res) => {
+  try {
+    const resultsPath = path.resolve(process.cwd(), 'evals', 'results.json');
+    const raw = JSON.parse(fs.readFileSync(resultsPath, 'utf-8'));
+    res.json(raw);
+  } catch {
+    res.status(404).json({ error: 'EVAL_RESULTS_NOT_FOUND' });
+  }
 });

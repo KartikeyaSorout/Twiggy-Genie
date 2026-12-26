@@ -12,10 +12,11 @@ import {
 } from './api';
 import { CartPanel } from './components/CartPanel';
 import { ChatPanel } from './components/ChatPanel';
+import { EvalsPage } from './components/EvalsPage';
 import { ExplorerView } from './components/ExplorerView';
-import { FoodMarquee, type MarqueeDish } from './components/FoodMarquee';
+import { type MarqueeDish } from './components/FoodMarquee';
 import { GroupOrderPage } from './components/GroupOrderPage';
-import { HomeHero, type PopularOrderPreset } from './components/HomeHero';
+import { HomeHero } from './components/HomeHero';
 import { Navbar, type AppPage } from './components/Navbar';
 import { PointerAura } from './components/PointerAura';
 import { PreferencesPage } from './components/PreferencesPage';
@@ -33,7 +34,7 @@ export function App() {
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [queuedPrompt, setQueuedPrompt] = useState<{ id: number; text: string } | null>(null);
-  const [addingPopularId, setAddingPopularId] = useState<string | null>(null);
+  const [addingId, setAddingId] = useState<string | null>(null);
   const [selectedMarqueeDish, setSelectedMarqueeDish] = useState<MarqueeDish | null>(null);
   const [bannerMsg, setBannerMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -138,7 +139,8 @@ export function App() {
     setQueuedPrompt({ id: Date.now(), text });
   };
 
-  const addDishByName = async (dishName: string, label: string) => {
+  const addDishByName = async (dish: MarqueeDish) => {
+    setAddingId(dish.id);
     setBannerMsg(null);
     try {
       const tok = await ensureAuth();
@@ -146,7 +148,7 @@ export function App() {
       const res = await apiFetch<{ message: string; cart: CartState }>('/api/cart/items', {
         method: 'POST',
         body: JSON.stringify({
-          dish_name: dishName,
+          dish_name: dish.name,
           quantity: 1,
           replace_cart: true,
         }),
@@ -157,16 +159,12 @@ export function App() {
     } catch (err) {
       setBannerMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : `Blocked ${label} by active diet or allergen settings.`,
+        text: err instanceof Error ? err.message : `Blocked ${dish.name} by active diet or allergen settings.`,
       });
       setTimeout(() => setBannerMsg(null), 5000);
+    } finally {
+      setAddingId(null);
     }
-  };
-
-  const handleAddPopular = async (preset: PopularOrderPreset) => {
-    setAddingPopularId(preset.id);
-    await addDishByName(preset.searchQuery, preset.title);
-    setAddingPopularId(null);
   };
 
   const handleLogout = () => {
@@ -213,7 +211,7 @@ export function App() {
         )}
       </AnimatePresence>
 
-      {/* Dedicated Page Routing (Separate Page per Upper Nav Option) */}
+      {/* Dedicated Separate Pages per Navbar Option */}
       <main className="flex-1">
         <AnimatePresence mode="wait">
           {activePage === 'home' && (
@@ -227,7 +225,8 @@ export function App() {
               <HomeHero
                 latestOrder={orders[0]}
                 onSubmitPrompt={handleHeroPrompt}
-                onAddPopular={(p) => void handleAddPopular(p)}
+                onSelectDish={(dish) => setSelectedMarqueeDish(dish)}
+                onQuickAdd={(dish) => void addDishByName(dish)}
                 onViewFullMenu={() => {
                   setActivePage('explore');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -237,13 +236,7 @@ export function App() {
                   setActivePage('preferences');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                addingId={addingPopularId}
-              />
-
-              {/* Moving Auto-Scrolling Menu on Home Page */}
-              <FoodMarquee
-                onSelectDish={(dish) => setSelectedMarqueeDish(dish)}
-                onQuickAdd={(dish) => void addDishByName(dish.name, dish.name)}
+                addingId={addingId}
               />
             </motion.div>
           )}
@@ -255,7 +248,7 @@ export function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.22 }}
-              className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-6"
+              className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-5"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 <div className="lg:col-span-8">
@@ -273,7 +266,7 @@ export function App() {
                     }
                   />
                 </div>
-                <div className="lg:col-span-4 h-[calc(100vh-145px)] min-h-[540px] hidden lg:block">
+                <div className="lg:col-span-4 h-[calc(100vh-125px)] min-h-[560px] hidden lg:block">
                   <CartPanel
                     user={user}
                     cart={cart}
@@ -316,6 +309,19 @@ export function App() {
                 }}
                 onLogout={handleLogout}
               />
+            </motion.div>
+          )}
+
+          {activePage === 'evals' && (
+            <motion.div
+              key="page-evals"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-6"
+            >
+              <EvalsPage />
             </motion.div>
           )}
         </AnimatePresence>
@@ -404,7 +410,7 @@ export function App() {
                     onClick={() => {
                       const d = selectedMarqueeDish;
                       setSelectedMarqueeDish(null);
-                      void addDishByName(d.name, d.name);
+                      void addDishByName(d);
                     }}
                     className="btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
