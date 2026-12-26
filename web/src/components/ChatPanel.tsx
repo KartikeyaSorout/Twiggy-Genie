@@ -2,20 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertCircle,
-  Bot,
   CheckCircle2,
-  ChevronDown,
-  ChevronRight,
   CloudSun,
   Loader2,
   Mic,
   MicOff,
   RotateCcw,
   Send,
+  ShieldCheck,
   Sparkles,
   Volume2,
   VolumeX,
-  Wrench,
 } from 'lucide-react';
 import {
   apiFetch,
@@ -53,27 +50,55 @@ interface BrowserSpeechRecognition {
   start: () => void;
 }
 
-function renderInlineCode(text: string) {
-  return text.split(/(`[^`]+`)/g).map((seg, i) =>
-    seg.startsWith('`') && seg.endsWith('`') ? (
-      <code
-        key={i}
-        className="px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-primary)] font-mono text-[12px]"
-      >
-        {seg.slice(1, -1)}
-      </code>
-    ) : (
-      <span key={i}>{seg}</span>
-    )
-  );
-}
+const HUMAN_STEP_LABELS: Record<string, { running: string; done: string }> = {
+  search_restaurants: {
+    running: 'Searching nearby open kitchens...',
+    done: 'Found safe kitchens matching your preferences',
+  },
+  get_menu: {
+    running: 'Checking kitchen menu & ingredients...',
+    done: 'Verified menu items & allergen safety',
+  },
+  add_to_cart: {
+    running: 'Running allergy & diet check...',
+    done: 'Added safe dish to your bag',
+  },
+  view_cart: {
+    running: 'Checking your current bag...',
+    done: 'Reviewed items in your bag',
+  },
+  preview_order: {
+    running: 'Calculating safe bill & delivery ETA...',
+    done: 'Prepared itemized Safe Bill preview',
+  },
+  place_order: {
+    running: 'Confirming order with kitchen...',
+    done: 'Order confirmed & sent to kitchen',
+  },
+  track_order: {
+    running: 'Fetching live delivery status...',
+    done: 'Updated live order status',
+  },
+  cancel_order: {
+    running: 'Updating order status...',
+    done: 'Order cancelled',
+  },
+  update_cart: {
+    running: 'Updating item quantities...',
+    done: 'Updated your bag',
+  },
+  get_past_orders: {
+    running: 'Checking your past favorites...',
+    done: 'Loaded your favorite orders',
+  },
+};
 
 function FormattedText({ text }: { text: string }) {
   const lines = text.split('\n');
   return (
     <div className="space-y-1.5">
       {lines.map((line, lineIdx) => {
-        const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g);
+        const parts = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
         const rendered = parts.map((part, idx) => {
           if (part.startsWith('**') && part.endsWith('**')) {
             return (
@@ -82,20 +107,10 @@ function FormattedText({ text }: { text: string }) {
               </strong>
             );
           }
-          if (part.startsWith('`') && part.endsWith('`')) {
-            return (
-              <code
-                key={idx}
-                className="px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-primary)] font-mono text-[12px]"
-              >
-                {part.slice(1, -1)}
-              </code>
-            );
-          }
           if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
             return (
               <em key={idx} className="italic text-[var(--text-secondary)]">
-                {renderInlineCode(part.slice(1, -1))}
+                {part.slice(1, -1)}
               </em>
             );
           }
@@ -105,7 +120,7 @@ function FormattedText({ text }: { text: string }) {
         if (line.trim().startsWith('- ')) {
           return (
             <div key={lineIdx} className="flex items-start gap-2 pl-1">
-              <span className="text-[var(--brand-primary)] font-bold">•</span>
+              <span className="text-[var(--brand-accent)] font-bold">•</span>
               <div>{rendered}</div>
             </div>
           );
@@ -120,60 +135,35 @@ function FormattedText({ text }: { text: string }) {
   );
 }
 
-function ToolCallBadge({ tc }: { tc: ToolCallTrace }) {
-  const [open, setOpen] = useState(false);
+function ConciergeStepPill({ tc }: { tc: ToolCallTrace }) {
+  const labels = HUMAN_STEP_LABELS[tc.name] || {
+    running: 'Checking your request...',
+    done: 'Completed check',
+  };
+
+  let errorDetail = '';
+  if (tc.isError && tc.result && typeof tc.result === 'object' && 'message' in tc.result) {
+    errorDetail = String((tc.result as { message?: string }).message || '');
+  }
 
   return (
     <div
-      className={`rounded-xl border text-xs transition ${
+      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border ${
         tc.isError
           ? 'bg-[var(--status-danger-bg)] border-rose-200 text-[var(--status-danger)]'
           : tc.running
             ? 'bg-[var(--status-warn-bg)] border-amber-200 text-[var(--status-warn)]'
-            : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+            : 'bg-[var(--brand-soft)] border-[#BFD1C4] text-[var(--brand-primary)]'
       }`}
     >
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer"
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          {tc.running ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--brand-primary)] shrink-0" />
-          ) : tc.isError ? (
-            <AlertCircle className="w-3.5 h-3.5 text-[var(--status-danger)] shrink-0" />
-          ) : (
-            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-herb)] shrink-0" />
-          )}
-          <Wrench className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
-          <span className="font-mono font-semibold text-[var(--text-primary)] truncate">{tc.name}</span>
-          {tc.durationMs !== undefined && (
-            <span className="text-[10px] text-[var(--text-muted)] tabular-nums shrink-0">{tc.durationMs}ms</span>
-          )}
-        </div>
-        {open ? <ChevronDown className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
-      </button>
-
-      {open && (
-        <div className="px-3 pb-2.5 pt-1.5 border-t border-[var(--border-subtle)] space-y-2 font-mono text-[11px]">
-          <div>
-            <div className="text-[10px] uppercase text-[var(--text-muted)] font-sans font-bold mb-1">Arguments</div>
-            <pre className="bg-white p-2 rounded-lg border border-[var(--border-subtle)] overflow-x-auto max-h-32">
-              {JSON.stringify(tc.args, null, 2)}
-            </pre>
-          </div>
-          {tc.result !== undefined && (
-            <div>
-              <div className="text-[10px] uppercase text-[var(--text-muted)] font-sans font-bold mb-1">MCP Output</div>
-              <pre className="bg-white p-2 rounded-lg border border-[var(--border-subtle)] overflow-x-auto max-h-44">
-                {JSON.stringify(tc.result, null, 2)}
-              </pre>
-            </div>
-          )}
-        </div>
+      {tc.running ? (
+        <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+      ) : tc.isError ? (
+        <AlertCircle className="w-3 h-3 shrink-0" />
+      ) : (
+        <CheckCircle2 className="w-3 h-3 shrink-0" />
       )}
+      <span>{tc.running ? labels.running : tc.isError && errorDetail ? errorDetail : labels.done}</span>
     </div>
   );
 }
@@ -181,7 +171,14 @@ function ToolCallBadge({ tc }: { tc: ToolCallTrace }) {
 const DEFAULT_CHIPS = [
   'Order something spicy under ₹300 that arrives in 30 mins',
   'Bhai kuch teekha veg mangwa de 300 ke andar',
-  'Order my usual from Chaat Hub 1',
+  'Order my usual favorite meal',
+];
+
+const QUICK_FOLLOWUPS = [
+  'Yes, place order',
+  'Make it two',
+  'Where is my order?',
+  'Show something less spicy',
 ];
 
 export function ChatPanel({
@@ -270,7 +267,7 @@ export function ChatPanel({
     try {
       const ensuredToken = getStoredToken() || (await onEnsureAuth());
       if (!ensuredToken) {
-        throw new Error('Could not authenticate session. Please log in first.');
+        throw new Error('Could not sign in to your session. Please sign in under Diet & Allergies.');
       }
 
       const llm = getLlmSettings();
@@ -352,7 +349,7 @@ export function ChatPanel({
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === assistantId
-                  ? { ...m, content: `⚠️ Error: ${String(payload.message || 'Unknown error')}` }
+                  ? { ...m, content: `Something went wrong: ${String(payload.message || 'Please try again.')}` }
                   : m
               )
             );
@@ -365,7 +362,7 @@ export function ChatPanel({
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantId
-            ? { ...m, content: `⚠️ ${err instanceof Error ? err.message : 'Request failed'}` }
+            ? { ...m, content: `${err instanceof Error ? err.message : 'Request failed'}` }
             : m
         )
       );
@@ -391,24 +388,35 @@ export function ChatPanel({
   const chips = suggestions?.chips || DEFAULT_CHIPS;
 
   return (
-    <div className="editorial-card rounded-3xl overflow-hidden flex flex-col h-[560px] bg-white">
-      {/* Header Bar */}
-      <div className="px-5 py-3 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
-          <CloudSun className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
-          {suggestions
-            ? `${suggestions.weather.emoji} ${suggestions.city} ${suggestions.weather.tempC}°C • ${suggestions.slot}`
-            : `${user?.city || 'Bengaluru'} • MCP Chat Station`}
-        </span>
+    <div className="editorial-card rounded-3xl overflow-hidden flex flex-col h-[calc(100vh-145px)] min-h-[540px] bg-white">
+      {/* Clean Concierge Header */}
+      <div className="px-5 py-3.5 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full bg-white border border-[var(--border-subtle)] p-1 flex items-center justify-center">
+            <img src="/logo.jpg" alt="" className="w-full h-full object-contain mix-blend-multiply" />
+          </div>
+          <div>
+            <div className="font-display text-xs font-bold text-[var(--text-primary)]">Twiggy Genie Concierge</div>
+            <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
+              <CloudSun className="w-3 h-3 text-[var(--brand-accent)]" />
+              {suggestions
+                ? `${suggestions.city} • ${suggestions.weather.tempC}°C • ${suggestions.slot}`
+                : `${user?.city || 'Bengaluru'} • Personal Food Assistant`}
+            </div>
+          </div>
+        </div>
 
         <div className="flex items-center gap-2">
+          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--brand-soft)] text-[var(--brand-primary)] text-[11px] font-semibold">
+            <ShieldCheck className="w-3.5 h-3.5" /> Diet Guard Active
+          </span>
           <button
             type="button"
             onClick={() => setTtsEnabled((v) => !v)}
-            title="Toggle Voice Output (TTS)"
+            title="Toggle Voice Output"
             className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 border transition cursor-pointer ${
               ttsEnabled
-                ? 'bg-[var(--brand-soft)] border-[var(--brand-primary)]/30 text-[var(--brand-primary)]'
+                ? 'bg-[var(--brand-primary)] border-[var(--brand-primary)] text-white'
                 : 'bg-white border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
             }`}
           >
@@ -427,24 +435,24 @@ export function ChatPanel({
       </div>
 
       {/* Messages Stream */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#FAF8F5]/70 scrollbar-thin">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-[#F7FAF7]/70 scrollbar-thin">
         {messages.length === 0 && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             className="max-w-xl mx-auto mt-6 sm:mt-10 text-center space-y-5"
           >
-            <div className="w-12 h-12 rounded-2xl bg-[var(--brand-soft)] border border-[var(--brand-primary)]/20 text-[var(--brand-primary)] flex items-center justify-center mx-auto">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-14 h-14 rounded-2xl bg-white border border-[var(--border-subtle)] p-2 flex items-center justify-center mx-auto shadow-sm">
+              <img src="/logo.jpg" alt="Twiggy Genie" className="w-full h-full object-contain mix-blend-multiply" />
             </div>
             <div>
-              <h3 className="font-display text-xl font-bold text-[var(--text-primary)]">
-                Hey {user ? user.name.split(' ')[0] : 'there'}, what are you craving?
-              </h3>
+              <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                Hey {user ? user.name.split(' ')[0] : 'there'}, what would you like to eat?
+              </h2>
               <p className="text-xs text-[var(--text-secondary)] mt-1">
-                Active Guardrails:{' '}
-                <strong className="text-[var(--text-primary)]">{(user?.diet || 'veg').toUpperCase()}</strong> • Blocked Allergens:{' '}
-                <strong className="text-[var(--text-primary)]">{user?.allergens.join(', ') || 'peanuts'}</strong> • Budget:{' '}
+                Active Preferences:{' '}
+                <strong className="text-[var(--text-primary)]">{(user?.diet || 'veg').toUpperCase()}</strong> • Avoiding:{' '}
+                <strong className="text-[var(--text-primary)]">{user?.allergens.join(', ') || 'None'}</strong> • Budget:{' '}
                 <strong className="text-[var(--text-primary)] tabular-nums">₹{user?.budget || 500}</strong>
               </p>
             </div>
@@ -454,7 +462,7 @@ export function ChatPanel({
                   key={chip}
                   type="button"
                   onClick={() => void sendMessage(chip)}
-                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-[var(--brand-soft)] border border-[var(--border-subtle)] hover:border-[var(--brand-primary)]/30 text-xs font-medium text-[var(--text-primary)] transition text-left shadow-2xs cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-[var(--brand-soft)] border border-[var(--border-subtle)] hover:border-[var(--brand-accent)]/40 text-xs font-medium text-[var(--text-primary)] transition text-left shadow-2xs cursor-pointer"
                 >
                   “{chip}”
                 </button>
@@ -466,7 +474,7 @@ export function ChatPanel({
         {messages.map((m) =>
           m.role === 'system_event' ? (
             <div key={m.id} className="flex justify-center">
-              <div className="px-3.5 py-1.5 rounded-full bg-[var(--status-safe-bg)] border border-[#1F5C44]/20 text-[var(--status-safe)] text-xs font-semibold">
+              <div className="px-3.5 py-1.5 rounded-full bg-[var(--status-safe-bg)] border border-[#164429]/15 text-[var(--status-safe)] text-xs font-semibold">
                 {m.content}
               </div>
             </div>
@@ -480,20 +488,20 @@ export function ChatPanel({
               <div
                 className={`max-w-2xl rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-[var(--text-primary)] text-white rounded-br-sm shadow-xs'
+                    ? 'bg-[var(--brand-primary)] text-white rounded-br-sm shadow-xs'
                     : 'bg-white border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-bl-sm shadow-2xs w-full'
                 }`}
               >
                 {m.role === 'assistant' && (
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--brand-primary)] mb-2">
-                    <Bot className="w-3.5 h-3.5" /> Twiggy Genie (MCP)
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--brand-accent)] mb-2">
+                    <Sparkles className="w-3.5 h-3.5" /> Twiggy Genie
                   </div>
                 )}
 
                 {m.toolCalls && m.toolCalls.length > 0 && (
-                  <div className="space-y-1.5 mb-3">
+                  <div className="flex flex-wrap gap-1.5 mb-2.5">
                     {m.toolCalls.map((tc) => (
-                      <ToolCallBadge key={tc.callId} tc={tc} />
+                      <ConciergeStepPill key={tc.callId} tc={tc} />
                     ))}
                   </div>
                 )}
@@ -504,7 +512,7 @@ export function ChatPanel({
                   <FormattedText text={m.content} />
                 ) : (
                   <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Running MCP tools...
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Finding the best safe options...
                   </div>
                 )}
               </div>
@@ -513,6 +521,23 @@ export function ChatPanel({
         )}
         <div ref={bottomRef} />
       </div>
+
+      {/* Quick Follow-Up Suggestions */}
+      {messages.length > 0 && (
+        <div className="px-4 py-2 bg-white border-t border-[var(--border-subtle)]/70 flex items-center gap-2 overflow-x-auto scrollbar-thin">
+          {QUICK_FOLLOWUPS.map((q) => (
+            <button
+              key={q}
+              type="button"
+              disabled={streaming}
+              onClick={() => void sendMessage(q)}
+              className="px-3 py-1 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--brand-soft)] text-[11px] font-semibold text-[var(--brand-primary)] shrink-0 transition cursor-pointer disabled:opacity-50"
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Composer */}
       <form
@@ -540,8 +565,8 @@ export function ChatPanel({
           aria-label="Chat with Twiggy Genie"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder='Try: "Bina pyaaz-lehsun paneer, under ₹300" or "yes"'
-          className="flex-1 px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] text-sm bg-[var(--bg-canvas)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/30"
+          placeholder='Ask Genie in English or Hinglish... (e.g. "spicy veg under ₹300")'
+          className="flex-1 px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] text-sm bg-[var(--bg-canvas)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-accent)]/30"
         />
 
         <button

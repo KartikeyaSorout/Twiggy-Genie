@@ -123,7 +123,6 @@ export function CartPanel({ user, cart, orders, onCartUpdated, onOrderPlaced, on
       aria-label="Live Cart and Order Tracker"
       className="h-full flex flex-col bg-white editorial-card rounded-3xl overflow-hidden"
     >
-      {/* Header */}
       <div className="px-5 py-3.5 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
           <ShoppingBag className="w-4 h-4 text-[var(--brand-primary)]" />
@@ -136,7 +135,7 @@ export function CartPanel({ user, cart, orders, onCartUpdated, onOrderPlaced, on
             title="Start Group Order Link"
             className="px-2.5 py-1 rounded-full bg-white border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--brand-soft)] text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer"
           >
-            <Share2 className="w-3 h-3 text-[var(--brand-primary)]" /> Group Link
+            <Share2 className="w-3 h-3 text-[var(--brand-accent)]" /> Group Link
           </button>
           {onCloseMobile && (
             <button
@@ -151,9 +150,9 @@ export function CartPanel({ user, cart, orders, onCartUpdated, onOrderPlaced, on
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#FAF8F5]/60 scrollbar-thin">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F7FAF7]/60 scrollbar-thin">
         {groupLink && (
-          <div className="p-3 rounded-2xl bg-[var(--brand-soft)] border border-[var(--brand-primary)]/20 text-xs space-y-1">
+          <div className="p-3 rounded-2xl bg-[var(--brand-soft)] border border-[var(--border-subtle)] text-xs space-y-1">
             <div className="font-semibold text-[var(--text-primary)]">Group Order Link Ready (Copied!)</div>
             <a href={groupLink} target="_blank" rel="noreferrer" className="text-[var(--brand-primary)] font-medium underline break-all">
               {groupLink}
@@ -167,14 +166,13 @@ export function CartPanel({ user, cart, orders, onCartUpdated, onOrderPlaced, on
           </div>
         )}
 
-        {/* Active Cart */}
         <div className="rounded-2xl border border-[var(--border-subtle)] p-4 bg-white shadow-2xs">
           {!cart || cart.empty ? (
             <div className="py-5 text-center">
-              <ShoppingBag className="w-8 h-8 text-stone-300 mx-auto mb-2" />
-              <p className="text-xs font-semibold text-[var(--text-primary)]">Your safe cart is empty</p>
+              <ShoppingBag className="w-8 h-8 text-[#BFD1C4] mx-auto mb-2" />
+              <p className="text-xs font-semibold text-[var(--text-primary)]">Your safe bag is empty</p>
               <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                Click any dish in the menu or ask Genie to add items.
+                Add dishes from the menu or ask Genie to pick for you.
               </p>
             </div>
           ) : (
@@ -190,8 +188,8 @@ export function CartPanel({ user, cart, orders, onCartUpdated, onOrderPlaced, on
                   type="button"
                   onClick={handleClear}
                   className="text-[var(--text-muted)] hover:text-[var(--status-danger)] p-1 cursor-pointer"
-                  title="Clear cart"
-                  aria-label="Clear cart"
+                  title="Clear bag"
+                  aria-label="Clear bag"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -261,18 +259,15 @@ export function CartPanel({ user, cart, orders, onCartUpdated, onOrderPlaced, on
                   type="button"
                   onClick={handlePreview}
                   disabled={busy}
-                  className="w-full py-2.5 rounded-xl bg-[var(--text-primary)] hover:bg-stone-800 text-white text-xs font-semibold transition cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-[var(--text-primary)] hover:bg-[#193B27] text-white text-xs font-semibold transition cursor-pointer"
                 >
-                  {busy ? 'Generating Confirmation ID...' : 'Preview Safe Bill & Get Confirmation ID'}
+                  {busy ? 'Checking Safe Bill...' : 'Review Safe Bill & Checkout'}
                 </button>
               ) : (
-                <div className="p-3.5 rounded-xl bg-[var(--status-safe-bg)] border border-emerald-200 space-y-2.5">
-                  <div className="text-[11px] font-semibold text-[var(--status-safe)] flex items-center gap-1.5 flex-wrap">
+                <div className="p-3.5 rounded-xl bg-[var(--status-safe-bg)] border border-[#BFD1C4] space-y-2.5">
+                  <div className="text-[11px] font-semibold text-[var(--status-safe)] flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>Confirmation ID:</span>
-                    <code className="bg-white px-1.5 py-0.5 rounded border border-emerald-200 font-mono text-[var(--text-primary)]">
-                      {previewData.confirmation_id}
-                    </code>
+                    <span>Allergy &amp; Diet Check Verified • Ready to Order</span>
                   </div>
 
                   {previewData.requires_high_value_confirmation && (
@@ -284,7 +279,7 @@ export function CartPanel({ user, cart, orders, onCartUpdated, onOrderPlaced, on
                         className="mt-0.5"
                       />
                       <span>
-                        <strong>High-Value Guardrail:</strong> Total ₹{previewData.total} exceeds ₹2,000. Check to explicitly confirm.
+                        <strong>High-Value Approval:</strong> Total ₹{previewData.total} exceeds ₹2,000. Check to confirm.
                       </span>
                     </label>
                   )}
@@ -309,7 +304,7 @@ export function CartPanel({ user, cart, orders, onCartUpdated, onOrderPlaced, on
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Latest Order</div>
-                <div className="font-mono text-xs font-bold text-[var(--text-primary)]">{latestOrder.id}</div>
+                <div className="text-xs font-bold text-[var(--text-primary)]">{latestOrder.restaurant_name}</div>
               </div>
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
@@ -320,12 +315,12 @@ export function CartPanel({ user, cart, orders, onCartUpdated, onOrderPlaced, on
                       : 'bg-[var(--brand-soft)] text-[var(--brand-primary)]'
                 }`}
               >
-                {latestOrder.status}
+                {latestOrder.status.replace(/_/g, ' ')}
               </span>
             </div>
 
             <div className="text-xs text-[var(--text-secondary)] tabular-nums">
-              <strong className="text-[var(--text-primary)]">{latestOrder.restaurant_name}</strong> • ₹{latestOrder.total} • ETA {latestOrder.eta_mins}m
+              Total: <strong className="text-[var(--text-primary)]">₹{latestOrder.total}</strong> • ETA {latestOrder.eta_mins}m
             </div>
 
             {latestOrder.status !== 'CANCELLED' && (
@@ -338,7 +333,7 @@ export function CartPanel({ user, cart, orders, onCartUpdated, onOrderPlaced, on
                     <div key={step} className="flex items-center gap-2 text-[11px]">
                       <span
                         className={`w-2 h-2 rounded-full transition-colors ${
-                          reached ? 'bg-[var(--accent-herb)]' : 'bg-stone-200'
+                          reached ? 'bg-[var(--brand-accent)]' : 'bg-[#D9E4DC]'
                         }`}
                       />
                       <span className={reached ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}>
@@ -374,11 +369,11 @@ export function CartPanel({ user, cart, orders, onCartUpdated, onOrderPlaced, on
               >
                 <div>
                   <div className="font-semibold text-[var(--text-primary)]">{o.restaurant_name}</div>
-                  <div className="font-mono text-[10px] text-[var(--text-muted)]">{o.id}</div>
+                  <div className="text-[10px] text-[var(--text-muted)]">{o.items[0]?.name || 'Order'}</div>
                 </div>
                 <div className="text-right tabular-nums">
                   <div className="font-bold text-[var(--text-primary)]">₹{o.total}</div>
-                  <div className="text-[10px] text-[var(--text-secondary)]">{o.status}</div>
+                  <div className="text-[10px] text-[var(--text-secondary)]">{o.status.replace(/_/g, ' ')}</div>
                 </div>
               </div>
             ))}

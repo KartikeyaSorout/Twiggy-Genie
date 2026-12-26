@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Clock, Flame, MessageCircle, Plus, Receipt, ShieldCheck, Star, Truck, X } from 'lucide-react';
+import { Clock, Flame, Plus, Star, X } from 'lucide-react';
 import {
   apiFetch,
   getStoredToken,
@@ -16,27 +16,9 @@ import { ExplorerView } from './components/ExplorerView';
 import { FoodMarquee, type MarqueeDish } from './components/FoodMarquee';
 import { GroupOrderPage } from './components/GroupOrderPage';
 import { HomeHero, type PopularOrderPreset } from './components/HomeHero';
-import { Navbar } from './components/Navbar';
+import { Navbar, type AppPage } from './components/Navbar';
 import { PointerAura } from './components/PointerAura';
-import { ProfileModal } from './components/ProfileModal';
-
-const HINGLISH_EXAMPLES = [
-  {
-    title: 'Jain & Spice Filter',
-    phrase: 'Bina pyaaz-lehsun Jain meal bhejo 350 ke andar',
-    note: 'Enforces jain_friendly=true + budget cap',
-  },
-  {
-    title: 'Fast Spicy Craving',
-    phrase: 'Bhai kuch teekha veg mangwa de 300 ke andar, peanuts mat dalna',
-    note: 'Applies spicy + ₹300 + 0 peanuts guardrail',
-  },
-  {
-    title: 'Multi-Turn Edit',
-    phrase: 'Ek aur kar de, aur bill preview dikha',
-    note: 'Updates cart qty & calls preview_order',
-  },
-];
+import { PreferencesPage } from './components/PreferencesPage';
 
 export function App() {
   const groupMatch = window.location.pathname.match(/^\/group\/([A-Za-z0-9]+)/);
@@ -44,11 +26,11 @@ export function App() {
     return <GroupOrderPage code={groupMatch[1]} />;
   }
 
+  const [activePage, setActivePage] = useState<AppPage>('home');
   const [user, setUser] = useState<UserProfile | null>(null);
   const [cart, setCart] = useState<CartState | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
-  const [showProfile, setShowProfile] = useState(false);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [queuedPrompt, setQueuedPrompt] = useState<{ id: number; text: string } | null>(null);
   const [addingPopularId, setAddingPopularId] = useState<string | null>(null);
@@ -92,7 +74,6 @@ export function App() {
     }
   }, [loadWorkspace]);
 
-  // G3: Live order tracking SSE + polling backup
   useEffect(() => {
     const token = getStoredToken();
     if (!user || !token) return;
@@ -113,7 +94,7 @@ export function App() {
         {
           id: `evt_${updated.id}_${updated.status}_${Date.now()}`,
           role: 'system_event',
-          content: `🛵 Live Order Update (${updated.id}): ${updated.restaurant_name} → ${updated.status.replace(/_/g, ' ')}`,
+          content: `Live Order Update: ${updated.restaurant_name} → ${updated.status.replace(/_/g, ' ')}`,
         },
       ]);
     });
@@ -135,7 +116,7 @@ export function App() {
                 {
                   id: `evt_poll_${latestNext.id}_${latestNext.status}_${Date.now()}`,
                   role: 'system_event',
-                  content: `🛵 Live Order Update (${latestNext.id}): ${latestNext.restaurant_name} → ${latestNext.status.replace(/_/g, ' ')}`,
+                  content: `Live Order Update: ${latestNext.restaurant_name} → ${latestNext.status.replace(/_/g, ' ')}`,
                 },
               ]);
             }
@@ -151,36 +132,32 @@ export function App() {
     };
   }, [user]);
 
-  const scrollToSection = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   const handleHeroPrompt = (text: string) => {
-    scrollToSection('chat-assistant');
+    setActivePage('chat');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     setQueuedPrompt({ id: Date.now(), text });
   };
 
-  const addDishByIdOrName = async (opts: { dish_id?: string; dish_name?: string; label: string }) => {
+  const addDishByName = async (dishName: string, label: string) => {
     setBannerMsg(null);
     try {
       const tok = await ensureAuth();
-      if (!tok) throw new Error('Please log in via Diet & MCP to add items.');
+      if (!tok) throw new Error('Please sign in under Diet & Allergies to add items.');
       const res = await apiFetch<{ message: string; cart: CartState }>('/api/cart/items', {
         method: 'POST',
         body: JSON.stringify({
-          dish_id: opts.dish_id,
-          dish_name: opts.dish_name,
+          dish_name: dishName,
           quantity: 1,
           replace_cart: true,
         }),
       });
       setCart(res.cart);
-      setBannerMsg({ type: 'ok', text: `${res.message} Open Cart to preview & confirm!` });
+      setBannerMsg({ type: 'ok', text: `${res.message} Open Cart to complete your order.` });
       setTimeout(() => setBannerMsg(null), 4000);
     } catch (err) {
       setBannerMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : `Blocked ${opts.label} by active diet/allergen guardrails!`,
+        text: err instanceof Error ? err.message : `Blocked ${label} by active diet or allergen settings.`,
       });
       setTimeout(() => setBannerMsg(null), 5000);
     }
@@ -188,12 +165,8 @@ export function App() {
 
   const handleAddPopular = async (preset: PopularOrderPreset) => {
     setAddingPopularId(preset.id);
-    await addDishByIdOrName({ dish_name: preset.searchQuery, label: preset.title });
+    await addDishByName(preset.searchQuery, preset.title);
     setAddingPopularId(null);
-  };
-
-  const handleQuickAddMarquee = async (dish: MarqueeDish) => {
-    await addDishByIdOrName({ dish_name: dish.name, label: dish.name });
   };
 
   const handleLogout = () => {
@@ -212,14 +185,12 @@ export function App() {
 
       <Navbar
         user={user}
+        activePage={activePage}
         cartCount={cartCount}
-        onNavigateSection={scrollToSection}
+        onNavigate={setActivePage}
         onOpenCart={() => setMobileCartOpen(true)}
-        onOpenProfile={() => setShowProfile(true)}
-        onOrderWithGenie={() => scrollToSection('chat-assistant')}
       />
 
-      {/* Toast Feedback */}
       <AnimatePresence>
         {bannerMsg && (
           <motion.div
@@ -232,7 +203,7 @@ export function App() {
               role="status"
               className={`editorial-card rounded-2xl px-4 py-3 text-xs font-semibold ${
                 bannerMsg.type === 'ok'
-                  ? 'bg-[var(--status-safe-bg)] text-[var(--status-safe)] border-emerald-200'
+                  ? 'bg-[var(--status-safe-bg)] text-[var(--status-safe)] border-[#BFD1C4]'
                   : 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-rose-200'
               }`}
             >
@@ -242,145 +213,121 @@ export function App() {
         )}
       </AnimatePresence>
 
-      {/* 1. Editorial Hero + Popular Orders */}
-      <HomeHero
-        latestOrder={orders[0]}
-        onSubmitPrompt={handleHeroPrompt}
-        onAddPopular={(p) => void handleAddPopular(p)}
-        onViewFullMenu={() => scrollToSection('menu-explorer')}
-        onTrackLive={() => setMobileCartOpen(true)}
-        onOpenProtectionInfo={() => scrollToSection('how-it-works')}
-        addingId={addingPopularId}
-      />
+      {/* Dedicated Page Routing (Separate Page per Upper Nav Option) */}
+      <main className="flex-1">
+        <AnimatePresence mode="wait">
+          {activePage === 'home' && (
+            <motion.div
+              key="page-home"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+            >
+              <HomeHero
+                latestOrder={orders[0]}
+                onSubmitPrompt={handleHeroPrompt}
+                onAddPopular={(p) => void handleAddPopular(p)}
+                onViewFullMenu={() => {
+                  setActivePage('explore');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onTrackLive={() => setMobileCartOpen(true)}
+                onOpenPreferences={() => {
+                  setActivePage('preferences');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                addingId={addingPopularId}
+              />
 
-      {/* 2. Auto-Scrolling Tempting Menu Marquee with Real Restaurant Photos */}
-      <div id="popular-marquee">
-        <FoodMarquee
-          onSelectDish={(dish) => setSelectedMarqueeDish(dish)}
-          onQuickAdd={(dish) => void handleQuickAddMarquee(dish)}
-        />
-      </div>
+              {/* Moving Auto-Scrolling Menu on Home Page */}
+              <FoodMarquee
+                onSelectDish={(dish) => setSelectedMarqueeDish(dish)}
+                onQuickAdd={(dish) => void addDishByName(dish.name, dish.name)}
+              />
+            </motion.div>
+          )}
 
-      {/* 3. Live Genie Chat Assistant + Safe Bill & Order Tracker */}
-      <section id="chat-assistant" className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-12 space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <span className="inline-block px-3 py-1 rounded-full bg-[var(--brand-soft)] text-[11px] font-semibold text-[var(--brand-primary)] mb-2">
-              Live Streaming MCP Agent
-            </span>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)]">
-              Chat with Genie &amp; Inspect Every MCP Tool Call
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowProfile(true)}
-            className="px-4 py-2 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition cursor-pointer"
-          >
-            Configure Diet, Allergens &amp; MCP Token →
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-8">
-            <ChatPanel
-              user={user}
-              messages={messages}
-              setMessages={setMessages}
-              queuedPrompt={queuedPrompt}
-              onEnsureAuth={ensureAuth}
-              onCartUpdated={setCart}
-              onRefreshOrders={() =>
-                apiFetch<{ orders: OrderRecord[] }>('/api/orders')
-                  .then((d) => setOrders(d.orders))
-                  .catch(() => {})
-              }
-            />
-          </div>
-          <div className="lg:col-span-4 h-[560px]">
-            <CartPanel
-              user={user}
-              cart={cart}
-              orders={orders}
-              onCartUpdated={setCart}
-              onOrderPlaced={(order) => setOrders((prev) => [order, ...prev])}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* 4. How It Works & Hinglish Guide */}
-      <section id="how-it-works" className="border-y border-[var(--border-subtle)] bg-[#F5F1EA]/70 py-12">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-8">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              {
-                icon: MessageCircle,
-                title: '1. Chat in English / Hinglish',
-                desc: 'Speak or type naturally. Genie resolves ambiguous cravings with 1 crisp clarifying question.',
-              },
-              {
-                icon: ShieldCheck,
-                title: '2. Code-Enforced Guardrails',
-                desc: 'Allergens, Jain/veg diets, closed outlets & prompt injections are blocked deterministically in server code.',
-              },
-              {
-                icon: Receipt,
-                title: '3. Verified Confirmation ID',
-                desc: 'preview_order issues a single-use, cart-hash-bound confirmation_id. Orders > ₹2,000 require double approval.',
-              },
-              {
-                icon: Truck,
-                title: '4. Live SSE Order Tracking',
-                desc: 'Watch orders advance PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED in real time.',
-              },
-            ].map((step) => (
-              <div key={step.title} className="editorial-card rounded-2xl p-5 space-y-2.5 bg-white">
-                <div className="w-9 h-9 rounded-xl bg-[var(--brand-soft)] text-[var(--brand-primary)] flex items-center justify-center">
-                  <step.icon className="w-4 h-4" />
+          {activePage === 'chat' && (
+            <motion.div
+              key="page-chat"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-6"
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="lg:col-span-8">
+                  <ChatPanel
+                    user={user}
+                    messages={messages}
+                    setMessages={setMessages}
+                    queuedPrompt={queuedPrompt}
+                    onEnsureAuth={ensureAuth}
+                    onCartUpdated={setCart}
+                    onRefreshOrders={() =>
+                      apiFetch<{ orders: OrderRecord[] }>('/api/orders')
+                        .then((d) => setOrders(d.orders))
+                        .catch(() => {})
+                    }
+                  />
                 </div>
-                <h3 className="font-display font-bold text-sm text-[var(--text-primary)]">{step.title}</h3>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{step.desc}</p>
+                <div className="lg:col-span-4 h-[calc(100vh-145px)] min-h-[540px] hidden lg:block">
+                  <CartPanel
+                    user={user}
+                    cart={cart}
+                    orders={orders}
+                    onCartUpdated={setCart}
+                    onOrderPlaced={(order) => setOrders((prev) => [order, ...prev])}
+                  />
+                </div>
               </div>
-            ))}
-          </div>
+            </motion.div>
+          )}
 
-          <div id="hinglish-guide" className="space-y-3">
-            <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
-              Hinglish Quick-Try Guide (Click Any to Run)
-            </h3>
-            <div className="grid md:grid-cols-3 gap-4">
-              {HINGLISH_EXAMPLES.map((ex) => (
-                <button
-                  key={ex.title}
-                  type="button"
-                  onClick={() => handleHeroPrompt(ex.phrase)}
-                  className="editorial-card rounded-2xl p-4 text-left hover:bg-[var(--brand-soft)]/50 transition cursor-pointer space-y-1.5"
-                >
-                  <div className="text-[11px] font-bold text-[var(--accent-herb)] uppercase tracking-wide">
-                    {ex.title}
-                  </div>
-                  <div className="text-sm font-semibold text-[var(--text-primary)]">“{ex.phrase}”</div>
-                  <div className="text-[11px] text-[var(--text-muted)]">{ex.note}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+          {activePage === 'explore' && (
+            <motion.div
+              key="page-explore"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-6"
+            >
+              <ExplorerView user={user} onEnsureAuth={ensureAuth} onCartUpdated={setCart} />
+            </motion.div>
+          )}
 
-      {/* 5. Full Menu Explorer */}
-      <section id="menu-explorer" className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-12">
-        <ExplorerView user={user} onEnsureAuth={ensureAuth} onCartUpdated={setCart} />
-      </section>
+          {activePage === 'preferences' && (
+            <motion.div
+              key="page-preferences"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-8"
+            >
+              <PreferencesPage
+                user={user}
+                onUpdated={(updated) => {
+                  setUser(updated);
+                  void loadWorkspace().catch(() => {});
+                }}
+                onLogout={handleLogout}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </main>
 
-      {/* Clickable Tempting Dish Modal from Marquee */}
+      {/* Tempting Dish Preview Modal */}
       <AnimatePresence>
         {selectedMarqueeDish && (
           <div
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#112A1C]/50 backdrop-blur-xs flex items-center justify-center p-4"
             onClick={() => setSelectedMarqueeDish(null)}
           >
             <motion.div
@@ -401,7 +348,7 @@ export function App() {
                   type="button"
                   onClick={() => setSelectedMarqueeDish(null)}
                   aria-label="Close dish preview"
-                  className="absolute top-3 right-3 p-2 rounded-full bg-white/90 text-[var(--text-primary)] hover:bg-white shadow-sm cursor-pointer"
+                  className="absolute top-3 right-3 p-2 rounded-full bg-white/95 text-[var(--text-primary)] hover:bg-white shadow-sm cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -412,7 +359,7 @@ export function App() {
 
               <div className="p-6 space-y-4">
                 <div>
-                  <div className="text-xs font-semibold text-[var(--brand-primary)]">
+                  <div className="text-xs font-semibold text-[var(--brand-accent)]">
                     {selectedMarqueeDish.restaurant} • {selectedMarqueeDish.city}
                   </div>
                   <div className="flex items-center justify-between gap-2 mt-1">
@@ -433,9 +380,9 @@ export function App() {
                     <Clock className="w-3.5 h-3.5" /> {selectedMarqueeDish.etaMins} mins ETA
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <Flame className="w-3.5 h-3.5 text-[var(--brand-primary)]" /> {selectedMarqueeDish.spice}
+                    <Flame className="w-3.5 h-3.5 text-[var(--brand-accent)]" /> {selectedMarqueeDish.spice}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-[var(--accent-herb-soft)] text-[var(--accent-herb)] font-semibold">
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-primary)] font-semibold">
                     {selectedMarqueeDish.dietTag}
                   </span>
                 </div>
@@ -457,11 +404,11 @@ export function App() {
                     onClick={() => {
                       const d = selectedMarqueeDish;
                       setSelectedMarqueeDish(null);
-                      void handleQuickAddMarquee(d);
+                      void addDishByName(d.name, d.name);
                     }}
                     className="btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" /> Add to Safe Cart
+                    <Plus className="w-3.5 h-3.5" /> Add to Safe Bag
                   </button>
                 </div>
               </div>
@@ -479,7 +426,7 @@ export function App() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileCartOpen(false)}
-              className="fixed inset-0 bg-stone-900/45 backdrop-blur-xs"
+              className="fixed inset-0 bg-[#112A1C]/45 backdrop-blur-xs"
             />
             <motion.div
               initial={{ x: '100%' }}
@@ -500,18 +447,6 @@ export function App() {
           </div>
         )}
       </AnimatePresence>
-
-      {showProfile && (
-        <ProfileModal
-          user={user}
-          onClose={() => setShowProfile(false)}
-          onUpdated={(updated) => {
-            setUser(updated);
-            void loadWorkspace().catch(() => {});
-          }}
-          onLogout={handleLogout}
-        />
-      )}
     </div>
   );
 }

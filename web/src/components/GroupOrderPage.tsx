@@ -107,8 +107,9 @@ export function GroupOrderPage({ code }: { code: string }) {
             <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
               <Users className="w-5 h-5 text-[#FC8019]" /> {group.title}
             </h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Restaurant: <strong>{group.restaurant?.name}</strong> ({group.restaurant?.area}) • Share Code: <code>{group.share_code}</code>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">
+              Restaurant: <strong>{group.restaurant?.name}</strong> ({group.restaurant?.area}) • Share Code:{' '}
+              <span className="font-semibold text-[var(--brand-primary)]">{group.share_code}</span>
             </p>
           </div>
           <div className="flex items-center gap-3">

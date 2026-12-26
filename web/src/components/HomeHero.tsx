@@ -22,33 +22,33 @@ export interface PopularOrderPreset {
   image: string;
   badge: string;
   quote: string;
-  tags: Array<{ label: string; tone: 'herb' | 'terracotta' | 'stone' }>;
+  tags: Array<{ label: string; tone: 'herb' | 'deep' | 'stone' }>;
 }
 
 export const POPULAR_GENIE_ORDERS: PopularOrderPreset[] = [
   {
     id: 'pop_dosa',
     title: 'Mysore Masala Dosa',
-    restaurant: 'Chaat Hub 1 • Bengaluru',
+    restaurant: 'Saravana & Chaat Hub',
     searchQuery: 'Mysore Masala Dosa',
     price: 240,
     image: '/food/vidyarthi-dosa.jpg',
     badge: '4.9 ★ Popular',
-    quote: 'Hinglish: "Crispy dosa, medium spicy, peanut-free"',
+    quote: '"Crispy dosa, medium spicy, peanut-free"',
     tags: [
       { label: 'Pure Veg', tone: 'herb' },
-      { label: 'No Peanuts', tone: 'terracotta' },
+      { label: 'No Peanuts', tone: 'deep' },
     ],
   },
   {
     id: 'pop_chole',
     title: 'Amritsari Chole Meal',
-    restaurant: 'Punjab Tadka • Delhi',
+    restaurant: 'Punjab Tadka',
     searchQuery: 'Chana Masala',
     price: 180,
     image: '/food/chole-bhature.jpg',
     badge: '4.8 ★ Low Oil',
-    quote: 'Custom diet: "Whole wheat, less oil, allergy safe"',
+    quote: '"Whole wheat, less oil, allergy safe"',
     tags: [
       { label: 'Pure Veg', tone: 'herb' },
       { label: 'Allergy Safe', tone: 'stone' },
@@ -57,26 +57,26 @@ export const POPULAR_GENIE_ORDERS: PopularOrderPreset[] = [
   {
     id: 'pop_biryani',
     title: 'Hyderabadi Biryani',
-    restaurant: 'Royal Corner 4 • Hyderabad',
+    restaurant: 'Paradise Royal Corner',
     searchQuery: 'Biryani',
     price: 295,
     image: '/food/paradise-biryani.jpg',
     badge: '4.9 ★ Chef Pick',
-    quote: 'Genie custom: "Saffron dum biryani, dairy-free"',
+    quote: '"Saffron dum biryani, dairy-free"',
     tags: [
-      { label: 'High Protein', tone: 'terracotta' },
-      { label: 'Fast ETA', tone: 'stone' },
+      { label: 'High Protein', tone: 'deep' },
+      { label: 'Fast Delivery', tone: 'stone' },
     ],
   },
   {
     id: 'pop_gulab',
     title: 'Saffron Gulab Jamun',
-    restaurant: 'Sweet House • Mumbai',
+    restaurant: 'Manuhaar Sweet House',
     searchQuery: 'Gulab Jamun',
     price: 135,
     image: '/food/gulab-jamun.jpg',
     badge: '4.9 ★ Dessert',
-    quote: 'Ordered: "Warm earthen bowl, under ₹150"',
+    quote: '"Warm earthen bowl, under ₹150"',
     tags: [
       { label: 'Veg Sweet', tone: 'herb' },
       { label: 'Under ₹150', tone: 'stone' },
@@ -90,13 +90,13 @@ interface HomeHeroProps {
   onAddPopular: (preset: PopularOrderPreset) => void;
   onViewFullMenu: () => void;
   onTrackLive: () => void;
-  onOpenProtectionInfo: () => void;
+  onOpenPreferences: () => void;
   addingId: string | null;
 }
 
-const TAG_STYLES: Record<'herb' | 'terracotta' | 'stone', string> = {
-  herb: 'bg-[var(--accent-herb-soft)] text-[var(--accent-herb)]',
-  terracotta: 'bg-[var(--brand-soft)] text-[var(--brand-primary)]',
+const TAG_STYLES: Record<'herb' | 'deep' | 'stone', string> = {
+  herb: 'bg-[var(--brand-soft)] text-[var(--brand-accent)]',
+  deep: 'bg-[#E1EDE6] text-[var(--brand-primary)]',
   stone: 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
 };
 
@@ -106,7 +106,7 @@ export function HomeHero({
   onAddPopular,
   onViewFullMenu,
   onTrackLive,
-  onOpenProtectionInfo,
+  onOpenPreferences,
   addingId,
 }: HomeHeroProps) {
   const [heroPrompt, setHeroPrompt] = useState('');
@@ -121,7 +121,7 @@ export function HomeHero({
   };
 
   return (
-    <section id="top" className="bg-[var(--bg-canvas)]">
+    <section className="bg-[var(--bg-canvas)]">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-10">
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left Hero */}
@@ -131,24 +131,24 @@ export function HomeHero({
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-6 space-y-5"
           >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] shadow-2xs">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--brand-primary)] shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--brand-accent)]" />
               <span>AI Food Assistant • 120 Restaurants • 6 Cities</span>
             </div>
 
             <h1 className="font-display text-4xl sm:text-5xl xl:text-[52px] font-extrabold leading-[1.06] tracking-tight text-[var(--text-primary)]">
               Order anything,{' '}
-              <span className="text-[var(--brand-primary)]">English &amp; Hinglish.</span>
+              <span className="text-[var(--brand-accent)]">English &amp; Hinglish.</span>
             </h1>
 
             <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-xl leading-relaxed">
-              Chat or speak naturally to order across 3,000 dishes. Every request passes deterministic allergy, Jain/veg, and safe-billing guardrails before checkout.
+              Chat or speak naturally to order across 3,000 dishes. Strict allergy protection, instant Jain &amp; veg filters, safe billing, and live delivery tracking.
             </p>
 
             {/* Hero Prompt Bar */}
             <form
               onSubmit={handleHeroSubmit}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-1.5 rounded-2xl sm:rounded-full bg-white border border-[var(--border-strong)] shadow-sm focus-within:ring-2 focus-within:ring-[var(--brand-primary)]/25 transition"
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-1.5 rounded-2xl sm:rounded-full bg-white border border-[var(--border-strong)] shadow-sm focus-within:ring-2 focus-within:ring-[var(--brand-accent)]/25 transition"
             >
               <div className="flex items-center gap-2.5 pl-3.5 flex-1 min-w-0">
                 <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
@@ -175,28 +175,28 @@ export function HomeHero({
                 <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> 4.9 Rated Outlets
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
-                <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-herb)]" /> Allergy &amp; Diet Guard
+                <ShieldCheck className="w-3.5 h-3.5 text-[var(--brand-accent)]" /> Allergy &amp; Diet Guard
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
-                <Receipt className="w-3.5 h-3.5 text-[var(--brand-primary)]" /> Verified Confirmation ID
+                <Receipt className="w-3.5 h-3.5 text-[var(--brand-primary)]" /> Safe Bill Verified
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
-                <Truck className="w-3.5 h-3.5 text-[var(--text-primary)]" /> Live SSE Tracking
+                <Truck className="w-3.5 h-3.5 text-[var(--brand-accent)]" /> Live Delivery Tracking
               </span>
             </div>
 
             <div>
               <button
                 type="button"
-                onClick={onOpenProtectionInfo}
-                className="text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] inline-flex items-center gap-1 cursor-pointer transition"
+                onClick={onOpenPreferences}
+                className="text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-accent)] inline-flex items-center gap-1 cursor-pointer transition"
               >
-                How Genie allergy protection works <ArrowRight className="w-3.5 h-3.5" />
+                Customize your diet &amp; allergy shield <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </motion.div>
 
-          {/* Right Live Culinary Showcase */}
+          {/* Right Live Kitchen Showcase */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
@@ -241,7 +241,7 @@ export function HomeHero({
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-[var(--status-warn-bg)] text-[10px] font-semibold text-[var(--status-warn)] mb-1">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[10px] font-semibold text-[var(--brand-primary)] mb-1">
                       {item.badge}
                     </span>
                     <h3 className="font-display font-bold text-sm text-[var(--text-primary)] leading-snug">
@@ -273,7 +273,7 @@ export function HomeHero({
                     disabled={addingId === item.id}
                     onClick={() => onAddPopular(item)}
                     aria-label={`Add ${item.title} to cart`}
-                    className="w-9 h-9 rounded-full bg-[var(--accent-herb-soft)] hover:bg-[var(--accent-herb)] text-[var(--accent-herb)] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer disabled:opacity-50"
+                    className="w-9 h-9 rounded-full bg-[var(--brand-soft)] hover:bg-[var(--brand-primary)] text-[var(--brand-primary)] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer disabled:opacity-50"
                   >
                     <Plus className="w-4 h-4 stroke-[2.25]" />
                   </button>

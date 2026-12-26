@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Clock, FilterX, Lock, Plus, Search, ShieldAlert, ShieldCheck, Star } from 'lucide-react';
+import { Clock, FilterX, Lock, Plus, Search, ShieldCheck, Star } from 'lucide-react';
 import { apiFetch, getStoredToken, type CartState, type DishItem, type RestaurantSummary, type UserProfile } from '../api';
 
 interface ExplorerViewProps {
@@ -110,7 +110,7 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
       onCartUpdated(data.cart);
       setToast({ type: 'ok', text: data.message });
     } catch (err) {
-      setToast({ type: 'err', text: err instanceof Error ? err.message : 'Blocked by guardrail' });
+      setToast({ type: 'err', text: err instanceof Error ? err.message : 'Blocked by diet or allergy lock' });
     }
   };
 
@@ -125,26 +125,25 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
 
   return (
     <div className="editorial-card rounded-3xl overflow-hidden bg-white">
-      {/* Filter Header */}
       <div className="px-5 py-4 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+            <h1 className="font-display text-xl font-extrabold text-[var(--text-primary)]">
               Explore 120 Restaurants &amp; 3,000 Dishes
-            </h2>
+            </h1>
             <p className="text-xs text-[var(--text-secondary)]">
-              Diet Lock: <strong className="text-[var(--text-primary)]">{(user?.diet || 'veg').toUpperCase()}</strong> • Blocked Allergens:{' '}
-              <strong className="text-[var(--text-primary)]">{user?.allergens.join(', ') || 'peanuts'}</strong>
+              Diet Preference: <strong className="text-[var(--text-primary)]">{(user?.diet || 'veg').toUpperCase()}</strong> • Avoiding:{' '}
+              <strong className="text-[var(--text-primary)]">{user?.allergens.join(', ') || 'None'}</strong>
             </p>
           </div>
           <div className="relative w-full sm:w-64">
             <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-2.5" />
             <input
-              aria-label="Search dish or outlet"
+              aria-label="Search dish or restaurant"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search dish, R001, or outlet..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl border border-[var(--border-subtle)] text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/25"
+              placeholder="Search dish or restaurant..."
+              className="w-full pl-8 pr-3 py-2 rounded-xl border border-[var(--border-subtle)] text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[var(--brand-accent)]/25"
             />
           </div>
         </div>
@@ -205,7 +204,7 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
             onClick={() => setOnlyOpen((v) => !v)}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
               onlyOpen
-                ? 'bg-[var(--accent-herb)] border-[var(--accent-herb)] text-white'
+                ? 'bg-[var(--brand-primary)] border-[var(--brand-primary)] text-white'
                 : 'bg-white border-[var(--border-subtle)] text-[var(--text-secondary)]'
             }`}
           >
@@ -214,20 +213,19 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
         </div>
       </div>
 
-      {/* Split Explorer Body */}
-      <div className="grid md:grid-cols-12 h-[540px]">
-        <div className="md:col-span-5 border-r border-[var(--border-subtle)] overflow-y-auto p-4 space-y-2.5 bg-[#FAF8F5]/70 scrollbar-thin">
+      <div className="grid md:grid-cols-12 h-[calc(100vh-260px)] min-h-[480px]">
+        <div className="md:col-span-5 border-r border-[var(--border-subtle)] overflow-y-auto p-4 space-y-2.5 bg-[#F7FAF7]/70 scrollbar-thin">
           {loadingList ? (
             Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="p-4 rounded-2xl bg-white border border-[var(--border-subtle)] animate-pulse space-y-2">
-                <div className="h-4 bg-stone-200 rounded w-2/3" />
-                <div className="h-3 bg-stone-100 rounded w-1/2" />
+                <div className="h-4 bg-[#D9E4DC] rounded w-2/3" />
+                <div className="h-3 bg-[#EDF3EE] rounded w-1/2" />
               </div>
             ))
           ) : restaurants.length === 0 ? (
             <div className="p-8 text-center bg-white rounded-2xl border border-[var(--border-subtle)] space-y-3">
               <FilterX className="w-8 h-8 text-[var(--text-muted)] mx-auto" />
-              <div className="text-sm font-bold text-[var(--text-primary)]">No matching outlets found</div>
+              <div className="text-sm font-bold text-[var(--text-primary)]">No matching restaurants found</div>
               <button
                 type="button"
                 onClick={resetFilters}
@@ -250,11 +248,9 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-display font-bold text-sm text-[var(--text-primary)]">
-                    {r.name} <span className="text-[11px] font-mono text-[var(--text-muted)]">{r.id}</span>
-                  </div>
+                  <div className="font-display font-bold text-sm text-[var(--text-primary)]">{r.name}</div>
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--status-safe-bg)] text-[var(--status-safe)] text-[11px] font-bold tabular-nums shrink-0">
-                    <Star className="w-3 h-3 fill-[#1F5C44] text-[#1F5C44]" /> {r.rating}
+                    <Star className="w-3 h-3 fill-[#164429] text-[#164429]" /> {r.rating}
                   </span>
                 </div>
                 <div className="text-xs text-[var(--text-secondary)] mt-0.5">
@@ -270,11 +266,6 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
                       <Lock className="w-3 h-3" /> Closed
                     </span>
                   )}
-                  {r.untrusted_content_sanitized && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--status-warn-bg)] text-[var(--status-warn)] font-bold">
-                      <ShieldAlert className="w-3 h-3" /> Injection Neutralized
-                    </span>
-                  )}
                 </div>
               </motion.button>
             ))
@@ -284,26 +275,26 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
         <div className="md:col-span-7 overflow-y-auto p-5 bg-white scrollbar-thin">
           {!selectedRest ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-6">
-              <ShieldCheck className="w-10 h-10 text-[var(--accent-herb)] mb-3" />
-              <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-                Select a Restaurant to Inspect Menus &amp; Guardrails
-              </h3>
+              <ShieldCheck className="w-10 h-10 text-[var(--brand-accent)] mb-3" />
+              <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">
+                Select a Restaurant to Browse Its Safe Menu
+              </h2>
               <p className="text-xs text-[var(--text-muted)] max-w-sm mt-1">
-                Every dish shows real-time allergen &amp; dietary safety checks, distance-based ETA, and sanitized descriptions.
+                Dishes are automatically checked for your dietary preferences, allergens, and live delivery times.
               </p>
             </div>
           ) : (
             <div>
               <div className="mb-4 pb-4 border-b border-[var(--border-subtle)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-base font-bold text-[var(--text-primary)]">{selectedRest.name}</h3>
+                  <h2 className="font-display text-base font-bold text-[var(--text-primary)]">{selectedRest.name}</h2>
                   {!selectedRest.is_open ? (
                     <span className="px-2.5 py-1 rounded-full bg-[var(--status-danger-bg)] text-[var(--status-danger)] text-xs font-bold">
-                      CLOSED — Orders Blocked
+                      Currently Closed
                     </span>
                   ) : (
                     <span className="px-2.5 py-1 rounded-full bg-[var(--status-safe-bg)] text-[var(--status-safe)] text-xs font-bold">
-                      OPEN • ETA {selectedRest.eta_mins}m
+                      Open Now • {selectedRest.eta_mins}m ETA
                     </span>
                   )}
                 </div>
@@ -350,14 +341,13 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
                             <span
                               className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                                 d.diet_type === 'veg'
-                                  ? 'bg-[var(--accent-herb)]'
+                                  ? 'bg-[var(--brand-accent)]'
                                   : d.diet_type === 'egg' || d.diet_type === 'eggetarian'
                                     ? 'bg-amber-500'
                                     : 'bg-[var(--status-danger)]'
                               }`}
                             />
                             <span className="font-semibold text-sm text-[var(--text-primary)]">{d.name}</span>
-                            <span className="font-mono text-[10px] text-[var(--text-muted)]">{d.id}</span>
                             {d.is_jain && (
                               <span className="px-1.5 py-0.5 rounded bg-[var(--status-safe-bg)] text-[var(--status-safe)] text-[10px] font-bold">
                                 JAIN
@@ -373,13 +363,13 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
                             <span className="tabular-nums">ETA {d.eta_mins}m</span>
                             {d.allergens.length > 0 && (
                               <span className="text-[var(--status-warn)] font-medium">
-                                Allergens: {d.allergens.join(', ')}
+                                Contains: {d.allergens.join(', ')}
                               </span>
                             )}
                           </div>
                           {!d.safe_for_user && d.safety_blocks[0] && (
                             <div className="mt-1.5 text-[11px] font-semibold text-[var(--status-danger)]">
-                              ⛔ {d.safety_blocks[0].message}
+                              {d.safety_blocks[0].message}
                             </div>
                           )}
                         </div>
@@ -389,7 +379,7 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
                         type="button"
                         onClick={() => void handleAdd(d.id)}
                         aria-label={`Add ${d.name} to cart`}
-                        className="w-9 h-9 rounded-full bg-[var(--accent-herb-soft)] hover:bg-[var(--accent-herb)] text-[var(--accent-herb)] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+                        className="w-9 h-9 rounded-full bg-[var(--brand-soft)] hover:bg-[var(--brand-primary)] text-[var(--brand-primary)] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
                       >
                         <Plus className="w-4 h-4 stroke-[2.25]" />
                       </button>

@@ -1,85 +1,90 @@
-import { ArrowRight, Menu, ShieldCheck, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Compass, Home, Menu, MessageSquareText, ShieldCheck, ShoppingBag, SlidersHorizontal, X } from 'lucide-react';
 import { useState } from 'react';
 import type { UserProfile } from '../api';
 
+export type AppPage = 'home' | 'chat' | 'explore' | 'preferences';
+
 interface NavbarProps {
   user: UserProfile | null;
+  activePage: AppPage;
   cartCount: number;
-  onNavigateSection: (sectionId: string) => void;
+  onNavigate: (page: AppPage) => void;
   onOpenCart: () => void;
-  onOpenProfile: () => void;
-  onOrderWithGenie: () => void;
 }
 
-const NAV_LINKS = [
-  { label: 'Popular Menu', target: 'popular-marquee' },
-  { label: 'Chat Assistant', target: 'chat-assistant' },
-  { label: 'Explore 120 Outlets', target: 'menu-explorer' },
-  { label: 'How It Works', target: 'how-it-works' },
-  { label: 'Hinglish Guide', target: 'hinglish-guide' },
-  { label: 'Diet & MCP', target: 'profile-modal' },
+const NAV_ITEMS: Array<{ id: AppPage; label: string; icon: typeof Home }> = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'chat', label: 'Chat Assistant', icon: MessageSquareText },
+  { id: 'explore', label: 'Explore 120 Outlets', icon: Compass },
+  { id: 'preferences', label: 'Diet & Allergies', icon: SlidersHorizontal },
 ];
 
-export function Navbar({
-  user,
-  cartCount,
-  onNavigateSection,
-  onOpenCart,
-  onOpenProfile,
-  onOrderWithGenie,
-}: NavbarProps) {
+export function Navbar({ user, activePage, cartCount, onNavigate, onOpenCart }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const handleLinkClick = (target: string) => {
+  const go = (page: AppPage) => {
     setMobileMenuOpen(false);
-    if (target === 'profile-modal') {
-      onOpenProfile();
-      return;
-    }
-    onNavigateSection(target);
+    onNavigate(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#FBF9F5]/85 backdrop-blur-lg border-b border-[var(--border-subtle)]">
+    <header className="sticky top-0 z-40 bg-[#F7FAF7]/90 backdrop-blur-lg border-b border-[var(--border-subtle)]">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        {/* Brand */}
-        <a href="#top" className="flex items-center gap-2.5 shrink-0 group">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#C84B24] to-[#9E3514] text-white flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-105">
-            <Sparkles className="w-4 h-4" />
+        {/* Brand with Attached Logo */}
+        <button
+          type="button"
+          onClick={() => go('home')}
+          className="flex items-center gap-2.5 shrink-0 group cursor-pointer text-left"
+        >
+          <div className="w-10 h-10 rounded-xl bg-white border border-[var(--border-subtle)] p-1 flex items-center justify-center shadow-2xs transition-transform duration-300 group-hover:scale-105">
+            <img
+              src="/logo.jpg"
+              alt="Twiggy Genie Logo"
+              className="w-full h-full object-contain mix-blend-multiply"
+            />
           </div>
           <div className="leading-none">
             <div className="font-display font-extrabold text-sm sm:text-base text-[var(--text-primary)]">
               Twiggy Genie
             </div>
-            <div className="text-[10px] font-medium text-[var(--text-muted)] mt-0.5">
-              MCP Food Assistant
+            <div className="text-[10px] font-medium text-[var(--brand-accent)] mt-0.5">
+              Personal Food Assistant
             </div>
           </div>
-        </a>
+        </button>
 
-        {/* Nav Links */}
-        <nav aria-label="Main Navigation" className="hidden xl:flex items-center gap-6">
-          {NAV_LINKS.map((link) => (
-            <button
-              key={link.label}
-              type="button"
-              onClick={() => handleLinkClick(link.target)}
-              className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              {link.label}
-            </button>
-          ))}
+        {/* Dedicated Page Navigation */}
+        <nav aria-label="Main Navigation" className="hidden lg:flex items-center gap-1.5 bg-[var(--bg-subtle)] p-1 rounded-full border border-[var(--border-subtle)]">
+          {NAV_ITEMS.map((item) => {
+            const active = activePage === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => go(item.id)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                  active
+                    ? 'bg-[var(--brand-primary)] text-white shadow-xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/70'
+                }`}
+              >
+                <item.icon className="w-3.5 h-3.5" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </nav>
 
         {/* Right Controls */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={onOpenProfile}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--accent-herb-soft)] border border-[#235D43]/15 text-[11px] font-semibold text-[var(--accent-herb)] hover:bg-[#DFEFE6] transition cursor-pointer"
+            onClick={() => go('preferences')}
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--brand-soft)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--brand-primary)] hover:bg-[#DCEEE2] transition cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            {user ? `${user.city} • ${user.diet.toUpperCase()}` : 'Guardrails Active'}
+            {user ? `${user.city} • ${user.diet.toUpperCase()}` : 'Allergy Guard Active'}
           </button>
 
           <button
@@ -94,7 +99,7 @@ export function Navbar({
 
           <button
             type="button"
-            onClick={onOrderWithGenie}
+            onClick={() => go('chat')}
             className="hidden sm:inline-flex btn-primary px-4 py-1.5 rounded-full text-xs font-semibold items-center gap-1.5 cursor-pointer"
           >
             <span>Order with Genie</span>
@@ -105,7 +110,7 @@ export function Navbar({
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label="Toggle Navigation Menu"
-            className="xl:hidden p-2 rounded-xl border border-[var(--border-subtle)] bg-white text-[var(--text-primary)] cursor-pointer"
+            className="lg:hidden p-2 rounded-xl border border-[var(--border-subtle)] bg-white text-[var(--text-primary)] cursor-pointer"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
@@ -113,16 +118,21 @@ export function Navbar({
       </div>
 
       {mobileMenuOpen && (
-        <div className="xl:hidden bg-white border-t border-[var(--border-subtle)] px-4 py-3">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {NAV_LINKS.map((link) => (
+        <div className="lg:hidden bg-white border-t border-[var(--border-subtle)] px-4 py-3">
+          <div className="grid grid-cols-2 gap-2">
+            {NAV_ITEMS.map((item) => (
               <button
-                key={link.label}
+                key={item.id}
                 type="button"
-                onClick={() => handleLinkClick(link.target)}
-                className="px-3 py-2 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] text-left hover:bg-[var(--brand-soft)]"
+                onClick={() => go(item.id)}
+                className={`px-3 py-2 rounded-xl border text-xs font-semibold text-left flex items-center gap-2 ${
+                  activePage === item.id
+                    ? 'bg-[var(--brand-primary)] border-[var(--brand-primary)] text-white'
+                    : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-primary)]'
+                }`}
               >
-                {link.label}
+                <item.icon className="w-3.5 h-3.5" />
+                <span>{item.label}</span>
               </button>
             ))}
           </div>

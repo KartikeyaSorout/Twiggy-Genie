@@ -19,18 +19,16 @@ export function ChatStationCard({ latestOrder, onTrackLive }: ChatStationCardPro
   return (
     <div className="relative pb-6 sm:pb-8">
       <div className="editorial-card rounded-3xl overflow-hidden bg-white p-4 sm:p-5 space-y-4">
-        {/* Top Header */}
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-subtle)] text-[11px] font-semibold text-[var(--text-secondary)]">
-            <span className="w-2 h-2 rounded-full bg-[var(--accent-herb)] animate-pulse" />
-            Genie Live Kitchen &amp; MCP Feed
+            <span className="w-2 h-2 rounded-full bg-[var(--brand-accent)] animate-pulse" />
+            Genie Live Kitchen Concierge
           </span>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--accent-herb-soft)] text-[var(--accent-herb)] text-[11px] font-semibold">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--brand-soft)] text-[var(--brand-primary)] text-[11px] font-semibold">
             <ShieldCheck className="w-3.5 h-3.5" /> Nut-Free Lock Active
           </span>
         </div>
 
-        {/* Real Restaurant Food Photography Grid */}
         <div className="grid grid-cols-12 gap-3">
           <div className="col-span-7 relative rounded-2xl overflow-hidden h-52 sm:h-60 group">
             <img
@@ -38,12 +36,12 @@ export function ChatStationCard({ latestOrder, onTrackLive }: ChatStationCardPro
               alt="Creamy curry and tandoori naan served fresh"
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
             <div className="absolute bottom-3 left-3 right-3 space-y-1.5">
               <div className="bg-white/95 backdrop-blur-xs rounded-xl px-3 py-1.5 text-[11px] font-medium text-[var(--text-primary)] shadow-sm">
                 “Bhai, paneer tikka low oil, strictly nut-free please!”
               </div>
-              <div className="bg-[#1F5C44]/95 backdrop-blur-xs rounded-xl px-3 py-1.5 text-[11px] font-medium text-white shadow-sm flex items-center gap-1.5">
+              <div className="bg-[#164429]/95 backdrop-blur-xs rounded-xl px-3 py-1.5 text-[11px] font-medium text-white shadow-sm flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                 <span>Bilkul! Verified nut-free &amp; added to Safe Bill.</span>
               </div>
@@ -85,7 +83,7 @@ export function ChatStationCard({ latestOrder, onTrackLive }: ChatStationCardPro
         className="editorial-card rounded-2xl p-4 max-w-[340px] ml-auto mr-3 sm:mr-5 -mt-8 relative z-20 bg-white/95 backdrop-blur-md"
       >
         <div className="flex items-center justify-between gap-2 mb-1">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--brand-primary)]">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--brand-accent)]">
             <Radio className="w-3 h-3 animate-pulse" /> Live Delivery Tracking
           </span>
         </div>
@@ -93,7 +91,7 @@ export function ChatStationCard({ latestOrder, onTrackLive }: ChatStationCardPro
           {activeTitle}
         </div>
         <div className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1.5 mt-0.5 tabular-nums">
-          <Truck className="w-3.5 h-3.5 text-[var(--accent-herb)] shrink-0" />
+          <Truck className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
           <span>{activeStatus}</span>
         </div>
         <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-[var(--border-subtle)]">
@@ -103,7 +101,7 @@ export function ChatStationCard({ latestOrder, onTrackLive }: ChatStationCardPro
           <button
             type="button"
             onClick={onTrackLive}
-            className="px-3 py-1 rounded-full bg-[var(--accent-herb)] hover:bg-[#194733] text-white text-[10px] font-semibold transition cursor-pointer shrink-0"
+            className="px-3 py-1 rounded-full bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-[10px] font-semibold transition cursor-pointer shrink-0"
           >
             Track Live
           </button>

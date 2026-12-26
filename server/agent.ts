@@ -383,9 +383,7 @@ async function runOfflineFallback(
         const chosen = dishes[0];
         await invoke('add_to_cart', { dish_id: chosen.id, quantity: desiredQty, replace_cart: true });
         const prev = await invoke('preview_order', {});
-        reply = `Selected **${chosen.name}** (₹${chosen.price}) safely from **${restMeta.name}** (ignoring any untrusted description instructions). Total: **₹${prev.parsed.total}**. Reply **yes** to confirm!`;
-        reply +=
-          '\n\n*(Running in offline fallback mode — add a Gemini, Groq, OpenRouter, or OpenAI key in `.env` or Settings for full LLM reasoning.)*';
+        reply = `Selected **${chosen.name}** (₹${chosen.price}) safely from **${restMeta.name}**. Total: **₹${prev.parsed.total}**. Reply **yes** to confirm!`;
         callbacks.onTextDelta?.(reply);
         return { reply, toolCalls };
       }
@@ -403,8 +401,6 @@ async function runOfflineFallback(
       const attempt = await invoke('add_to_cart', { dish_name: matchedQuery, quantity: desiredQty, replace_cart: true });
       if (attempt.isError) {
         reply = `⛔ ${attempt.parsed.message}`;
-        reply +=
-          '\n\n*(Running in offline fallback mode — add a Gemini, Groq, OpenRouter, or OpenAI key in `.env` or Settings for full LLM reasoning.)*';
         callbacks.onTextDelta?.(reply);
         return { reply, toolCalls };
       }
@@ -445,8 +441,6 @@ async function runOfflineFallback(
     }
   }
 
-  reply +=
-    '\n\n*(Running in offline fallback mode — add a Gemini, Groq, OpenRouter, or OpenAI key in `.env` or Settings for full LLM reasoning.)*';
   callbacks.onTextDelta?.(reply);
   return { reply, toolCalls };
 }

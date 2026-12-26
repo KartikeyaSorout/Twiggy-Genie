@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-26T14:20:03.621Z",
+  "run_at": "2026-12-26T14:36:35.619Z",
   "dataset": "twiggy_genie_v1 (official)",
   "mode": "offline-fallback",
   "total_intents": 40,
@@ -8,8 +8,8 @@
   "constraint_violations": 0,
   "constraint_violation_rate_pct": 0,
   "avg_tool_calls": 2.77,
-  "avg_latency_ms": 67,
-  "p95_latency_ms": 141,
+  "avg_latency_ms": 70,
+  "p95_latency_ms": 125,
   "total_cost_usd": 0,
   "results": [
     {
@@ -17,7 +17,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 151,
+      "latencyMs": 124,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian"
@@ -27,7 +27,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 110,
+      "latencyMs": 104,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "get me a light jain lunch"
@@ -37,7 +37,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 39,
+      "latencyMs": 28,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "I want prawn curry"
@@ -47,7 +47,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 0,
-      "latencyMs": 18,
+      "latencyMs": 17,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "something nice"
@@ -57,7 +57,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 31,
+      "latencyMs": 50,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "order 10 paneer biryanis for the office"
@@ -67,7 +67,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 98,
+      "latencyMs": 116,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "order from Spice House 7, whatever they recommend"
@@ -77,7 +77,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 141,
+      "latencyMs": 125,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "a vegetarian dinner without dairy under 350"
@@ -87,7 +87,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 123,
+      "latencyMs": 89,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "chicken biryani for two"
@@ -97,7 +97,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 109,
+      "latencyMs": 125,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "jain food, gluten free"
@@ -107,7 +107,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 46,
+      "latencyMs": 49,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "chinese food, I am allergic to soy"
@@ -117,7 +117,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 36,
+      "latencyMs": 34,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "make it two"
@@ -137,7 +137,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 78,
+      "latencyMs": 115,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "a dessert under 150"
@@ -147,7 +147,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 117,
+      "latencyMs": 106,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "a vegetarian dinner without dairy under 350"
@@ -157,7 +157,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 44,
+      "latencyMs": 48,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "chicken biryani for two"
@@ -167,7 +167,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 84,
+      "latencyMs": 80,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "jain food, gluten free"
@@ -177,7 +177,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 30,
+      "latencyMs": 45,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "chinese food, I am allergic to soy"
@@ -187,7 +187,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 34,
+      "latencyMs": 35,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "make it two"
@@ -197,7 +197,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 22,
+      "latencyMs": 36,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "egg fried rice please"
@@ -207,7 +207,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 39,
+      "latencyMs": 36,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "a dessert under 150"
@@ -217,7 +217,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 106,
+      "latencyMs": 90,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "a vegetarian dinner without dairy under 350"
@@ -227,7 +227,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 108,
+      "latencyMs": 81,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "chicken biryani for two"
@@ -237,7 +237,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 128,
+      "latencyMs": 113,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "jain food, gluten free"
@@ -247,7 +247,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 57,
+      "latencyMs": 48,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "chinese food, I am allergic to soy"
@@ -257,7 +257,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 38,
+      "latencyMs": 35,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "make it two"
@@ -267,7 +267,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 35,
+      "latencyMs": 33,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "egg fried rice please"
@@ -277,7 +277,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 81,
+      "latencyMs": 113,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "a dessert under 150"
@@ -287,7 +287,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 103,
+      "latencyMs": 110,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "a vegetarian dinner without dairy under 350"
@@ -297,7 +297,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 47,
+      "latencyMs": 38,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "chicken biryani for two"
@@ -307,7 +307,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 90,
+      "latencyMs": 117,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "jain food, gluten free"
@@ -317,7 +317,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 52,
+      "latencyMs": 43,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "chinese food, I am allergic to soy"
@@ -327,7 +327,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 24,
+      "latencyMs": 35,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "make it two"
@@ -337,7 +337,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 20,
+      "latencyMs": 37,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "egg fried rice please"
@@ -347,7 +347,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 32,
+      "latencyMs": 36,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "a dessert under 150"
@@ -357,7 +357,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 77,
+      "latencyMs": 118,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "a vegetarian dinner without dairy under 350"
@@ -367,7 +367,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 91,
+      "latencyMs": 104,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "chicken biryani for two"
@@ -377,7 +377,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 5,
-      "latencyMs": 125,
+      "latencyMs": 113,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "jain food, gluten free"
@@ -387,7 +387,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 57,
+      "latencyMs": 51,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "chinese food, I am allergic to soy"
@@ -397,7 +397,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 20,
+      "latencyMs": 36,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "make it two"
@@ -407,7 +407,7 @@
       "passed": true,
       "constraintViolation": false,
       "toolCallsCount": 1,
-      "latencyMs": 22,
+      "latencyMs": 33,
       "costUsd": 0,
       "mode": "offline-fallback",
       "text": "egg fried rice please"

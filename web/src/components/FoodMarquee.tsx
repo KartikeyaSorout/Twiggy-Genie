@@ -3,7 +3,6 @@ import { Clock, Flame, Plus, Sparkles, Star } from 'lucide-react';
 
 export interface MarqueeDish {
   id: string;
-  dishId: string;
   name: string;
   restaurant: string;
   city: string;
@@ -21,7 +20,6 @@ export interface MarqueeDish {
 export const MARQUEE_DISHES: MarqueeDish[] = [
   {
     id: 'm1',
-    dishId: 'D0001',
     name: 'Mysore Masala Dosa',
     restaurant: 'Saravana & Chaat Hub',
     city: 'Bengaluru',
@@ -37,7 +35,6 @@ export const MARQUEE_DISHES: MarqueeDish[] = [
   },
   {
     id: 'm2',
-    dishId: 'D0076',
     name: 'Hyderabadi Chicken Biryani',
     restaurant: 'Paradise Royal Corner',
     city: 'Hyderabad',
@@ -53,7 +50,6 @@ export const MARQUEE_DISHES: MarqueeDish[] = [
   },
   {
     id: 'm3',
-    dishId: 'D0051',
     name: 'Butter Chicken & Naan',
     restaurant: 'Mughlai Darbar',
     city: 'Delhi',
@@ -69,7 +65,6 @@ export const MARQUEE_DISHES: MarqueeDish[] = [
   },
   {
     id: 'm4',
-    dishId: 'D0020',
     name: 'Tandoori Paneer Tikka',
     restaurant: 'Dilli Tandoor House',
     city: 'Bengaluru',
@@ -85,7 +80,6 @@ export const MARQUEE_DISHES: MarqueeDish[] = [
   },
   {
     id: 'm5',
-    dishId: 'D0005',
     name: 'Medu Vada & Idli Sambar',
     restaurant: 'Udupi Heritage Kitchen',
     city: 'Chennai',
@@ -101,7 +95,6 @@ export const MARQUEE_DISHES: MarqueeDish[] = [
   },
   {
     id: 'm6',
-    dishId: 'D0101',
     name: 'Amritsari Chole Bhature',
     restaurant: 'Punjab Tadka Junction',
     city: 'Delhi',
@@ -117,7 +110,6 @@ export const MARQUEE_DISHES: MarqueeDish[] = [
   },
   {
     id: 'm7',
-    dishId: 'D0055',
     name: 'Wok Hakka Noodles & Manchurian',
     restaurant: 'Royal China Point',
     city: 'Mumbai',
@@ -133,7 +125,6 @@ export const MARQUEE_DISHES: MarqueeDish[] = [
   },
   {
     id: 'm8',
-    dishId: 'D0150',
     name: 'Saffron Earthen Gulab Jamun',
     restaurant: 'Manuhaar Sweet House',
     city: 'Mumbai',
@@ -149,7 +140,6 @@ export const MARQUEE_DISHES: MarqueeDish[] = [
   },
   {
     id: 'm9',
-    dishId: 'D0160',
     name: 'Tandoori Chicken Salad Bowl',
     restaurant: 'Green Fit Kitchen',
     city: 'Pune',
@@ -165,7 +155,6 @@ export const MARQUEE_DISHES: MarqueeDish[] = [
   },
   {
     id: 'm10',
-    dishId: 'D0170',
     name: 'Alphonso Mango Lassi',
     restaurant: 'Bombay Creamery',
     city: 'Mumbai',
@@ -190,10 +179,10 @@ export function FoodMarquee({ onSelectDish, onQuickAdd }: FoodMarqueeProps) {
   const doubled = [...MARQUEE_DISHES, ...MARQUEE_DISHES];
 
   return (
-    <section aria-label="Auto-scrolling Tempting Menu" className="py-8 border-y border-[var(--border-subtle)] bg-[#F6F2EA]/75 overflow-hidden">
+    <section aria-label="Auto-scrolling Popular Menu" className="py-8 border-y border-[var(--border-subtle)] bg-[#EEF4EF]/75 overflow-hidden">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)]">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--brand-accent)]">
             <Sparkles className="w-3.5 h-3.5" /> Chef-Plated Highlights • Hover to Pause, Click to Order
           </span>
           <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] mt-0.5">
@@ -201,14 +190,13 @@ export function FoodMarquee({ onSelectDish, onQuickAdd }: FoodMarqueeProps) {
           </h2>
         </div>
         <span className="text-xs text-[var(--text-muted)] font-medium">
-          Auto-checked against your diet &amp; allergen guardrails
+          Checked automatically against your diet &amp; allergy profile
         </span>
       </div>
 
       <div className="marquee-wrapper relative">
-        {/* Soft edge fade gradients */}
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 bg-gradient-to-r from-[#F6F2EA] to-transparent z-10" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 bg-gradient-to-l from-[#F6F2EA] to-transparent z-10" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 bg-gradient-to-r from-[#EEF4EF] to-transparent z-10" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 bg-gradient-to-l from-[#EEF4EF] to-transparent z-10" />
 
         <div className="animate-marquee gap-4 px-4">
           {doubled.map((dish, idx) => (
@@ -227,13 +215,13 @@ export function FoodMarquee({ onSelectDish, onQuickAdd }: FoodMarqueeProps) {
                     loading="lazy"
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
                   <div className="absolute top-3 left-3 flex items-center gap-1.5">
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold backdrop-blur-md ${
                         dish.isVeg
-                          ? 'bg-emerald-950/80 text-emerald-100'
-                          : 'bg-rose-950/80 text-rose-100'
+                          ? 'bg-[#164429]/85 text-emerald-100'
+                          : 'bg-rose-950/85 text-rose-100'
                       }`}
                     >
                       {dish.dietTag}
@@ -259,7 +247,7 @@ export function FoodMarquee({ onSelectDish, onQuickAdd }: FoodMarqueeProps) {
                       <Clock className="w-3 h-3" /> {dish.etaMins} mins
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <Flame className="w-3 h-3 text-[var(--brand-primary)]" /> {dish.spice}
+                      <Flame className="w-3 h-3 text-[var(--brand-accent)]" /> {dish.spice}
                     </span>
                   </div>
                 </div>

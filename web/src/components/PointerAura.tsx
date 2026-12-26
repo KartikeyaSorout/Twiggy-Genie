@@ -2,19 +2,18 @@ import { useEffect, useState } from 'react';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 
 /**
- * Subtle warm cursor spotlight & trailing ring that follows the pointer smoothly
- * on non-touch screens without blocking clicks.
+ * Smooth spring-interpolated Twiggy Genie logo pointer follower + soft botanical aura.
  */
 export function PointerAura() {
   const [visible, setVisible] = useState(false);
   const rawX = useMotionValue(-300);
   const rawY = useMotionValue(-300);
 
-  const glowX = useSpring(rawX, { stiffness: 180, damping: 26, mass: 0.5 });
-  const glowY = useSpring(rawY, { stiffness: 180, damping: 26, mass: 0.5 });
+  const glowX = useSpring(rawX, { stiffness: 160, damping: 24, mass: 0.5 });
+  const glowY = useSpring(rawY, { stiffness: 160, damping: 24, mass: 0.5 });
 
-  const dotX = useSpring(rawX, { stiffness: 500, damping: 32 });
-  const dotY = useSpring(rawY, { stiffness: 500, damping: 32 });
+  const logoX = useSpring(rawX, { stiffness: 360, damping: 28 });
+  const logoY = useSpring(rawY, { stiffness: 360, damping: 28 });
 
   useEffect(() => {
     if (window.matchMedia('(pointer: coarse)').matches) return;
@@ -38,7 +37,7 @@ export function PointerAura() {
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 overflow-hidden hidden lg:block">
-      {/* Soft warm ambient spotlight */}
+      {/* Subtle forest-green ambient spotlight */}
       <motion.div
         style={{
           x: glowX,
@@ -46,20 +45,27 @@ export function PointerAura() {
           translateX: '-50%',
           translateY: '-50%',
           background:
-            'radial-gradient(240px circle, rgba(200, 75, 36, 0.08), rgba(242, 182, 61, 0.03) 45%, transparent 72%)',
+            'radial-gradient(240px circle, rgba(47, 125, 67, 0.08), rgba(22, 68, 41, 0.03) 45%, transparent 72%)',
         }}
-        className="w-[480px] h-[480px] rounded-full"
+        className="w-[460px] h-[460px] rounded-full"
       />
-      {/* Delicate pointer follower ring */}
+
+      {/* Smooth trailing Twiggy logo badge */}
       <motion.div
         style={{
-          x: dotX,
-          y: dotY,
-          translateX: '-50%',
-          translateY: '-50%',
+          x: logoX,
+          y: logoY,
+          translateX: '14px',
+          translateY: '14px',
         }}
-        className="fixed top-0 left-0 w-5 h-5 rounded-full border border-[#C84B24]/35 bg-[#C84B24]/5"
-      />
+        className="fixed top-0 left-0 w-7 h-7 rounded-full bg-white/95 border border-[#BFD1C4] shadow-md flex items-center justify-center overflow-hidden"
+      >
+        <img
+          src="/logo.jpg"
+          alt=""
+          className="w-5 h-5 object-contain mix-blend-multiply"
+        />
+      </motion.div>
     </div>
   );
 }
