@@ -1,121 +1,138 @@
-import { Compass, LogOut, MessageSquareText, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { ArrowRight, Menu, ShoppingBag, X, Zap } from 'lucide-react';
+import { useState } from 'react';
 import type { UserProfile } from '../api';
-
-export type WorkspaceTab = 'chat' | 'explorer';
+import { GenieMascotSvg } from './ChatStationCard';
 
 interface NavbarProps {
-  user: UserProfile;
-  activeTab: WorkspaceTab;
-  onTabChange: (tab: WorkspaceTab) => void;
+  user: UserProfile | null;
   cartCount: number;
-  onOpenMobileCart: () => void;
+  onNavigateSection: (sectionId: string) => void;
+  onOpenCart: () => void;
   onOpenProfile: () => void;
-  onLogout: () => void;
+  onOrderWithGenie: () => void;
 }
+
+const NAV_LINKS = [
+  { label: 'Menu', target: 'menu-explorer' },
+  { label: 'How It Works', target: 'how-it-works' },
+  { label: 'Diet & Allergies', target: 'profile-modal' },
+  { label: 'Hinglish Guide', target: 'hinglish-guide' },
+  { label: 'Chat Assistant', target: 'chat-assistant' },
+  { label: 'Safe Billing', target: 'how-it-works' },
+  { label: 'Live Tracking', target: 'cart-drawer' },
+];
 
 export function Navbar({
   user,
-  activeTab,
-  onTabChange,
   cartCount,
-  onOpenMobileCart,
+  onNavigateSection,
+  onOpenCart,
   onOpenProfile,
-  onLogout,
+  onOrderWithGenie,
 }: NavbarProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleLinkClick = (target: string) => {
+    setMobileMenuOpen(false);
+    if (target === 'profile-modal') {
+      onOpenProfile();
+      return;
+    }
+    if (target === 'cart-drawer') {
+      onOpenCart();
+      return;
+    }
+    onNavigateSection(target);
+  };
+
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-[var(--border-subtle)] px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
-      {/* Brand + Profile Pill */}
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#EA580C] to-[#C2410C] text-white flex items-center justify-center shadow-sm shrink-0">
-          <Sparkles className="w-4 h-4" />
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-display text-sm sm:text-base font-extrabold text-[var(--text-primary)] truncate">
-              Twiggy Genie
-            </span>
-            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--status-safe-bg)] text-[var(--status-safe)] text-[10px] font-bold uppercase tracking-wide">
-              <ShieldCheck className="w-3 h-3" /> MCP Guarded
-            </span>
+    <header className="sticky top-0 z-40 bg-[#FAF6EE]/92 backdrop-blur-md border-b border-[#E3DAC8]">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        {/* Brand Logo */}
+        <a href="#top" className="flex items-center gap-2 shrink-0 group">
+          <GenieMascotSvg className="w-10 h-10 transition-transform group-hover:scale-105" />
+          <div className="leading-none">
+            <div className="font-poster text-sm sm:text-base tracking-tight text-[#183024]">
+              TWIGGY GENIE
+            </div>
+            <div className="text-[9px] font-bold tracking-[0.14em] text-[#3B5245] uppercase mt-0.5">
+              AI FOOD ASSISTANT
+            </div>
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] truncate">
-            {user.city} • {user.diet.toUpperCase()}
-            {user.allergens.length > 0 ? ` • No ${user.allergens.join(', ')}` : ''} • ₹{user.budget}
-          </p>
+        </a>
+
+        {/* Desktop Nav Links */}
+        <nav aria-label="Main Navigation" className="hidden xl:flex items-center gap-5">
+          {NAV_LINKS.map((link) => (
+            <button
+              key={link.label}
+              type="button"
+              onClick={() => handleLinkClick(link.target)}
+              className="text-xs font-semibold text-[#183024]/85 hover:text-[#183024] hover:underline underline-offset-4 decoration-2 decoration-[#ECA92C] transition cursor-pointer whitespace-nowrap"
+            >
+              {link.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Right Controls */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FDF2D6] border border-[#DFC996] text-[11px] font-bold text-[#183024] hover:bg-[#FCE8B8] transition cursor-pointer"
+          >
+            <Zap className="w-3.5 h-3.5 text-[#D98212] fill-[#ECA92C]" />
+            {user ? `${user.city} • ${user.diet.toUpperCase()}` : 'Chat-to-Order Assistant'}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenCart}
+            aria-label={`Open Cart (${cartCount} items)`}
+            className="px-3 py-1.5 rounded-full bg-white border-[1.5px] border-[#183024] text-xs font-bold text-[#183024] hover:bg-[#F3ECDD] flex items-center gap-1.5 transition cursor-pointer tabular-nums"
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>Cart ({cartCount})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOrderWithGenie}
+            className="hidden sm:inline-flex neo-btn-gold px-4 py-1.5 rounded-full text-xs font-extrabold items-center gap-1.5 cursor-pointer"
+          >
+            <span>Order with Genie</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label="Toggle Navigation Menu"
+            className="xl:hidden p-2 rounded-xl border border-[#183024] bg-white text-[#183024] cursor-pointer"
+          >
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
         </div>
       </div>
 
-      {/* Center Segmented Nav */}
-      <nav aria-label="Primary Workspace" className="hidden md:flex items-center bg-[var(--bg-subtle)] p-1 rounded-xl border border-[var(--border-subtle)]">
-        <button
-          type="button"
-          onClick={() => onTabChange('chat')}
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
-            activeTab === 'chat'
-              ? 'bg-white text-[var(--text-primary)] shadow-xs'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          <MessageSquareText className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
-          Genie Chat
-        </button>
-        <button
-          type="button"
-          onClick={() => onTabChange('explorer')}
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
-            activeTab === 'explorer'
-              ? 'bg-white text-[var(--text-primary)] shadow-xs'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          <Compass className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
-          Explore 120 Outlets
-        </button>
-      </nav>
-
-      {/* Right Controls */}
-      <div className="flex items-center gap-2">
-        {/* Mobile tab toggle */}
-        <button
-          type="button"
-          onClick={() => onTabChange(activeTab === 'chat' ? 'explorer' : 'chat')}
-          className="md:hidden px-2.5 py-1.5 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] text-xs font-semibold flex items-center gap-1"
-          aria-label="Switch view"
-        >
-          {activeTab === 'chat' ? <Compass className="w-3.5 h-3.5 text-[var(--brand-primary)]" /> : <MessageSquareText className="w-3.5 h-3.5 text-[var(--brand-primary)]" />}
-          <span className="hidden xs:inline">{activeTab === 'chat' ? 'Explore' : 'Chat'}</span>
-        </button>
-
-        {/* Mobile Cart Drawer Trigger */}
-        <button
-          type="button"
-          onClick={onOpenMobileCart}
-          className="lg:hidden relative px-2.5 py-1.5 rounded-xl bg-[var(--brand-soft)] border border-orange-200 text-[var(--brand-primary)] text-xs font-bold flex items-center gap-1.5"
-          aria-label="Open Cart & Order Tracker"
-        >
-          <ShoppingBag className="w-3.5 h-3.5" />
-          <span className="tabular-nums">{cartCount}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenProfile}
-          className="px-3 py-1.5 rounded-xl bg-white hover:bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-          <span className="hidden sm:inline">Profile &amp; MCP</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onLogout}
-          title="Log out"
-          aria-label="Log out"
-          className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition cursor-pointer"
-        >
-          <LogOut className="w-4 h-4" />
-        </button>
-      </div>
+      {/* Responsive Mobile/Tablet Nav Drawer */}
+      {mobileMenuOpen && (
+        <div className="xl:hidden bg-[#FAF6EE] border-t border-[#E3DAC8] px-4 py-3 space-y-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {NAV_LINKS.map((link) => (
+              <button
+                key={link.label}
+                type="button"
+                onClick={() => handleLinkClick(link.target)}
+                className="px-3 py-2 rounded-xl bg-white border border-[#183024]/30 text-xs font-semibold text-[#183024] text-left hover:bg-[#FDF2D6]"
+              >
+                {link.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </header>
   );
 }
