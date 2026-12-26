@@ -98,7 +98,7 @@ export function ChatStationCard({ latestOrder, onTrackLive }: ChatStationCardPro
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="grid grid-cols-12 gap-3"
           >
-            <div className="col-span-7 relative rounded-2xl overflow-hidden h-48 sm:h-56 group">
+            <div className="col-span-7 relative rounded-2xl overflow-hidden h-44 sm:h-48 group">
               <img
                 src={slide.main.src}
                 alt={slide.main.alt}
@@ -116,7 +116,7 @@ export function ChatStationCard({ latestOrder, onTrackLive }: ChatStationCardPro
               </div>
             </div>
 
-            <div className="col-span-5 grid grid-rows-2 gap-3 h-48 sm:h-56">
+            <div className="col-span-5 grid grid-rows-2 gap-3 h-44 sm:h-48">
               <div className="relative rounded-2xl overflow-hidden group">
                 <img
                   src={slide.topRight.src}
