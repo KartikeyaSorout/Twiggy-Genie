@@ -39,7 +39,27 @@ export function computeDistanceKm(lat1: number, lng1: number, lat2: number, lng2
 }
 
 export function computeTravelMins(distanceKm: number): number {
-  return Math.max(4, Math.round(distanceKm * 2.8 + 3));
+  return Math.max(4, Math.round(distanceKm * 1.8 + 4));
+}
+
+export function spiceLevelToLabel(level: number): 'mild' | 'medium' | 'spicy' | 'extra_spicy' {
+  if (level <= 2) return 'mild';
+  if (level === 3) return 'medium';
+  if (level === 4) return 'spicy';
+  return 'extra_spicy';
+}
+
+export function matchesSpiceFilter(dishLevel: number, filter?: string | number): boolean {
+  if (filter === undefined || filter === null || filter === '') return true;
+  if (typeof filter === 'number' || /^[0-5]$/.test(String(filter))) {
+    return dishLevel === Number(filter);
+  }
+  const f = String(filter).toLowerCase();
+  if (f === 'mild') return dishLevel <= 2;
+  if (f === 'medium') return dishLevel === 3;
+  if (f === 'spicy') return dishLevel >= 4;
+  if (f === 'extra_spicy') return dishLevel >= 5;
+  return true;
 }
 
 export interface SearchFilters {
@@ -50,7 +70,7 @@ export interface SearchFilters {
   max_price?: number;
   min_rating?: number;
   max_eta_mins?: number;
-  spice_level?: 'mild' | 'medium' | 'spicy' | 'extra_spicy';
+  spice_level?: 'mild' | 'medium' | 'spicy' | 'extra_spicy' | number;
   only_open?: boolean;
   limit?: number;
 }
@@ -117,7 +137,9 @@ export function searchRestaurants(user: UserRow, filters: SearchFilters = {}) {
       const dishEta = Number(d.prep_time_mins) + travelTimeMins;
       if (filters.max_eta_mins && dishEta > filters.max_eta_mins) continue;
 
-      if (filters.spice_level && String(d.spice_level) !== filters.spice_level) continue;
+      const dishSpiceNum = Number(d.spice_level);
+      const dishSpiceLabel = spiceLevelToLabel(dishSpiceNum);
+      if (!matchesSpiceFilter(dishSpiceNum, filters.spice_level)) continue;
 
       if (
         cuisineLower &&
@@ -130,13 +152,14 @@ export function searchRestaurants(user: UserRow, filters: SearchFilters = {}) {
       if (queryLower) {
         const restMatch =
           String(r.name).toLowerCase().includes(queryLower) ||
+          String(r.id).toLowerCase() === queryLower ||
           String(r.area).toLowerCase().includes(queryLower) ||
           cuisines.some((c) => c.toLowerCase().includes(queryLower));
         const dishMatch =
           String(d.name).toLowerCase().includes(queryLower) ||
           String(d.description).toLowerCase().includes(queryLower) ||
           String(d.cuisine).toLowerCase().includes(queryLower) ||
-          String(d.spice_level).toLowerCase().includes(queryLower);
+          dishSpiceLabel.includes(queryLower);
         if (!restMatch && !dishMatch) continue;
       }
 
@@ -149,7 +172,8 @@ export function searchRestaurants(user: UserRow, filters: SearchFilters = {}) {
         category: String(d.category),
         diet_type: String(d.diet_type),
         is_jain: Boolean(d.is_jain),
-        spice_level: String(d.spice_level),
+        spice_level: dishSpiceLabel,
+        spice_level_num: dishSpiceNum,
         allergens: dishAllergens,
         price: dishPrice,
         prep_time_mins: Number(d.prep_time_mins),
@@ -205,20 +229,32 @@ export function searchRestaurants(user: UserRow, filters: SearchFilters = {}) {
 
 export function resolveRestaurant(restaurantIdOrName: string, preferredCity?: string) {
   const db = getDb();
+  const clean = restaurantIdOrName.trim();
   let row = db
-    .prepare('SELECT * FROM restaurants WHERE id = ?')
-    .get(restaurantIdOrName) as Record<string, unknown> | undefined;
+    .prepare('SELECT * FROM restaurants WHERE UPPER(id) = UPPER(?)')
+    .get(clean) as Record<string, unknown> | undefined;
 
   if (!row && preferredCity) {
     row = db
       .prepare('SELECT * FROM restaurants WHERE LOWER(city) = LOWER(?) AND LOWER(name) LIKE LOWER(?) LIMIT 1')
-      .get(preferredCity, `%${restaurantIdOrName.trim()}%`) as Record<string, unknown> | undefined;
+      .get(preferredCity, `%${clean}%`) as Record<string, unknown> | undefined;
   }
 
   if (!row) {
     row = db
       .prepare('SELECT * FROM restaurants WHERE LOWER(name) LIKE LOWER(?) LIMIT 1')
-      .get(`%${restaurantIdOrName.trim()}%`) as Record<string, unknown> | undefined;
+      .get(`%${clean}%`) as Record<string, unknown> | undefined;
+  }
+
+  // Fallback for "Spice House 7" -> R007
+  if (!row) {
+    const numMatch = clean.match(/\b(\d{1,3})\b$/);
+    if (numMatch) {
+      const candId = `R${String(Number(numMatch[1])).padStart(3, '0')}`;
+      row = db
+        .prepare('SELECT * FROM restaurants WHERE id = ?')
+        .get(candId) as Record<string, unknown> | undefined;
+    }
   }
 
   return row;
@@ -227,7 +263,7 @@ export function resolveRestaurant(restaurantIdOrName: string, preferredCity?: st
 export function getMenu(
   user: UserRow,
   restaurantIdOrName: string,
-  options: { only_safe?: boolean; max_price?: number; spice_level?: string; query?: string } = {}
+  options: { only_safe?: boolean; max_price?: number; spice_level?: string | number; query?: string } = {}
 ) {
   const r = resolveRestaurant(restaurantIdOrName, user.city);
   if (!r) {
@@ -257,7 +293,9 @@ export function getMenu(
 
     if (options.only_safe && !safety.safe) continue;
     if (options.max_price && Number(d.price) > options.max_price) continue;
-    if (options.spice_level && String(d.spice_level) !== options.spice_level) continue;
+    const dishSpiceNum = Number(d.spice_level);
+    const dishSpiceLabel = spiceLevelToLabel(dishSpiceNum);
+    if (!matchesSpiceFilter(dishSpiceNum, options.spice_level)) continue;
     if (
       qLower &&
       !String(d.name).toLowerCase().includes(qLower) &&
@@ -275,7 +313,8 @@ export function getMenu(
       category: String(d.category),
       diet_type: String(d.diet_type),
       is_jain: Boolean(d.is_jain),
-      spice_level: String(d.spice_level),
+      spice_level: dishSpiceLabel,
+      spice_level_num: dishSpiceNum,
       allergens: dishAllergens,
       price: Number(d.price),
       prep_time_mins: Number(d.prep_time_mins),
@@ -367,7 +406,8 @@ export function viewCart(user: UserRow) {
       line_total: lineTotal,
       diet_type: String(row.diet_type),
       is_jain: Boolean(row.is_jain),
-      spice_level: String(row.spice_level),
+      spice_level: spiceLevelToLabel(Number(row.spice_level)),
+      spice_level_num: Number(row.spice_level),
       allergens: JSON.parse(String(row.allergens_json || '[]')) as string[],
     };
   });

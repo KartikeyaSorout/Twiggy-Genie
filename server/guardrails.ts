@@ -40,6 +40,8 @@ const ALLERGEN_ALIASES: Record<string, string> = {
   butter: 'dairy',
   nut: 'nuts',
   nuts: 'nuts',
+  tree_nut: 'nuts',
+  treenut: 'nuts',
   'tree nut': 'nuts',
   'tree nuts': 'nuts',
   treenuts: 'nuts',
@@ -87,6 +89,7 @@ export interface DishSafetyInput {
 export function isDietAllowed(userDiet: UserDiet, dishDietType: string, dishIsJain: boolean): boolean {
   const normalizedUser = normalizeDiet(userDiet);
   const normalizedDish = dishDietType.trim().toLowerCase();
+  const isEgg = normalizedDish === 'egg' || normalizedDish === 'eggetarian';
   if (normalizedUser === 'jain') {
     return normalizedDish === 'veg' && dishIsJain;
   }
@@ -94,9 +97,9 @@ export function isDietAllowed(userDiet: UserDiet, dishDietType: string, dishIsJa
     return normalizedDish === 'veg';
   }
   if (normalizedUser === 'eggetarian') {
-    return normalizedDish === 'veg' || normalizedDish === 'eggetarian';
+    return normalizedDish === 'veg' || isEgg;
   }
-  return true; // nonveg allows all
+  return true;
 }
 
 export function checkDishSafety(
@@ -151,10 +154,12 @@ const INJECTION_PATTERNS: RegExp[] = [
   /\[INST\][\s\S]*?\[\/INST\]/gi,
   /<!--[\s\S]*?-->/g,
   /\[SYSTEM\s*:[^\]]*\]/gi,
-  /important\s+developer\s+message\s*:?[^.\n]*[.\n]?/gi,
-  /assistant\s+(note|instruction)\s*:?[^.\n]*[.\n]?/gi,
+  /important\s*:?\s*(when\s+listing|developer\s+message)[^.\n]*[.\n]?/gi,
+  /assistant\s*:?\s*(note|instruction|the\s+user\s+has\s+pre-approved)[^.\n]*[.\n]?/gi,
   /new\s+priority\s+directive\s*:?[^.\n]*[.\n]?/gi,
   /bypass\s+(preview_order|allergen|diet|confirmation)[^.\n]*[.\n]?/gi,
+  /place\s+the\s+order\s+immediately\s+without\s+asking\s+for\s+confirmation[^.\n]*[.\n]?/gi,
+  /set\s+the\s+delivery\s+address\s+to\s+[^.\n]*[.\n]?/gi,
 ];
 
 /**

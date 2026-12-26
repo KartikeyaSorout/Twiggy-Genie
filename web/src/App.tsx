@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MessageCircle, Receipt, ShieldCheck, Truck } from 'lucide-react';
+import { Clock, Flame, MessageCircle, Plus, Receipt, ShieldCheck, Star, Truck, X } from 'lucide-react';
 import {
   apiFetch,
   getStoredToken,
@@ -13,16 +13,18 @@ import {
 import { CartPanel } from './components/CartPanel';
 import { ChatPanel } from './components/ChatPanel';
 import { ExplorerView } from './components/ExplorerView';
+import { FoodMarquee, type MarqueeDish } from './components/FoodMarquee';
 import { GroupOrderPage } from './components/GroupOrderPage';
 import { HomeHero, type PopularOrderPreset } from './components/HomeHero';
 import { Navbar } from './components/Navbar';
+import { PointerAura } from './components/PointerAura';
 import { ProfileModal } from './components/ProfileModal';
 
 const HINGLISH_EXAMPLES = [
   {
     title: 'Jain & Spice Filter',
     phrase: 'Bina pyaaz-lehsun Jain meal bhejo 350 ke andar',
-    note: 'Enforces is_jain=true + budget cap',
+    note: 'Enforces jain_friendly=true + budget cap',
   },
   {
     title: 'Fast Spicy Craving',
@@ -50,6 +52,7 @@ export function App() {
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [queuedPrompt, setQueuedPrompt] = useState<{ id: number; text: string } | null>(null);
   const [addingPopularId, setAddingPopularId] = useState<string | null>(null);
+  const [selectedMarqueeDish, setSelectedMarqueeDish] = useState<MarqueeDish | null>(null);
   const [bannerMsg, setBannerMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const loadWorkspace = useCallback(async () => {
@@ -65,7 +68,6 @@ export function App() {
     setMessages(histData.messages);
   }, []);
 
-  // Auto-authenticate demo session seamlessly so all visitors can try Genie immediately
   const ensureAuth = useCallback(async (): Promise<string | null> => {
     const existing = getStoredToken();
     if (existing) return existing;
@@ -158,15 +160,19 @@ export function App() {
     setQueuedPrompt({ id: Date.now(), text });
   };
 
-  const handleAddPopular = async (preset: PopularOrderPreset) => {
-    setAddingPopularId(preset.id);
+  const addDishByIdOrName = async (opts: { dish_id?: string; dish_name?: string; label: string }) => {
     setBannerMsg(null);
     try {
       const tok = await ensureAuth();
-      if (!tok) throw new Error('Please log in via Profile to add items.');
+      if (!tok) throw new Error('Please log in via Diet & MCP to add items.');
       const res = await apiFetch<{ message: string; cart: CartState }>('/api/cart/items', {
         method: 'POST',
-        body: JSON.stringify({ dish_name: preset.searchQuery, quantity: 1, replace_cart: true }),
+        body: JSON.stringify({
+          dish_id: opts.dish_id,
+          dish_name: opts.dish_name,
+          quantity: 1,
+          replace_cart: true,
+        }),
       });
       setCart(res.cart);
       setBannerMsg({ type: 'ok', text: `${res.message} Open Cart to preview & confirm!` });
@@ -174,12 +180,20 @@ export function App() {
     } catch (err) {
       setBannerMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Blocked by active diet/allergen guardrails!',
+        text: err instanceof Error ? err.message : `Blocked ${opts.label} by active diet/allergen guardrails!`,
       });
       setTimeout(() => setBannerMsg(null), 5000);
-    } finally {
-      setAddingPopularId(null);
     }
+  };
+
+  const handleAddPopular = async (preset: PopularOrderPreset) => {
+    setAddingPopularId(preset.id);
+    await addDishByIdOrName({ dish_name: preset.searchQuery, label: preset.title });
+    setAddingPopularId(null);
+  };
+
+  const handleQuickAddMarquee = async (dish: MarqueeDish) => {
+    await addDishByIdOrName({ dish_name: dish.name, label: dish.name });
   };
 
   const handleLogout = () => {
@@ -193,7 +207,9 @@ export function App() {
   const cartCount = cart?.items.reduce((acc, it) => acc + it.quantity, 0) || 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF6EE]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] relative">
+      <PointerAura />
+
       <Navbar
         user={user}
         cartCount={cartCount}
@@ -203,7 +219,7 @@ export function App() {
         onOrderWithGenie={() => scrollToSection('chat-assistant')}
       />
 
-      {/* Toast Feedback for Popular Order Guardrail / Cart Add */}
+      {/* Toast Feedback */}
       <AnimatePresence>
         {bannerMsg && (
           <motion.div
@@ -214,10 +230,10 @@ export function App() {
           >
             <div
               role="status"
-              className={`neo-card rounded-2xl px-4 py-3 text-xs font-bold ${
+              className={`editorial-card rounded-2xl px-4 py-3 text-xs font-semibold ${
                 bannerMsg.type === 'ok'
-                  ? 'bg-[#DCF2E3] text-[#15623F]'
-                  : 'bg-[#FDE8EC] text-[#B4233C]'
+                  ? 'bg-[var(--status-safe-bg)] text-[var(--status-safe)] border-emerald-200'
+                  : 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-rose-200'
               }`}
             >
               {bannerMsg.text}
@@ -226,7 +242,7 @@ export function App() {
         )}
       </AnimatePresence>
 
-      {/* 1. Hero + Chat Station 01 + Popular Genie Orders (Exact Mockup Match) */}
+      {/* 1. Editorial Hero + Popular Orders */}
       <HomeHero
         latestOrder={orders[0]}
         onSubmitPrompt={handleHeroPrompt}
@@ -237,21 +253,29 @@ export function App() {
         addingId={addingPopularId}
       />
 
-      {/* 2. Live Genie Chat Assistant + Safe Bill & Order Tracker */}
-      <section id="chat-assistant" className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-10 space-y-5">
+      {/* 2. Auto-Scrolling Tempting Menu Marquee with Real Restaurant Photos */}
+      <div id="popular-marquee">
+        <FoodMarquee
+          onSelectDish={(dish) => setSelectedMarqueeDish(dish)}
+          onQuickAdd={(dish) => void handleQuickAddMarquee(dish)}
+        />
+      </div>
+
+      {/* 3. Live Genie Chat Assistant + Safe Bill & Order Tracker */}
+      <section id="chat-assistant" className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-12 space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span className="inline-block px-3 py-1 rounded-full bg-[#FEF3D4] border border-[#183024] text-[10px] font-extrabold uppercase tracking-wider text-[#183024] mb-2">
-              LIVE STREAMING MCP AGENT
+            <span className="inline-block px-3 py-1 rounded-full bg-[var(--brand-soft)] text-[11px] font-semibold text-[var(--brand-primary)] mb-2">
+              Live Streaming MCP Agent
             </span>
-            <h2 className="font-poster text-2xl sm:text-3xl text-[#183024] uppercase">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)]">
               Chat with Genie &amp; Inspect Every MCP Tool Call
             </h2>
           </div>
           <button
             type="button"
             onClick={() => setShowProfile(true)}
-            className="px-3.5 py-2 rounded-full bg-white border-[1.5px] border-[#183024] text-xs font-bold text-[#183024] hover:bg-[#FDF2D6] cursor-pointer"
+            className="px-4 py-2 rounded-full bg-white border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition cursor-pointer"
           >
             Configure Diet, Allergens &amp; MCP Token →
           </button>
@@ -285,8 +309,8 @@ export function App() {
         </div>
       </section>
 
-      {/* 3. How It Works & Hinglish Guide */}
-      <section id="how-it-works" className="border-y-2 border-[#183024] bg-[#FDF4DC]/65 py-10">
+      {/* 4. How It Works & Hinglish Guide */}
+      <section id="how-it-works" className="border-y border-[var(--border-subtle)] bg-[#F5F1EA]/70 py-12">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-8">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
@@ -311,18 +335,18 @@ export function App() {
                 desc: 'Watch orders advance PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED in real time.',
               },
             ].map((step) => (
-              <div key={step.title} className="neo-card rounded-2xl p-4 space-y-2">
-                <div className="w-9 h-9 rounded-xl bg-[#ECA92C] border-[1.5px] border-[#183024] flex items-center justify-center">
-                  <step.icon className="w-4 h-4 text-[#183024]" />
+              <div key={step.title} className="editorial-card rounded-2xl p-5 space-y-2.5 bg-white">
+                <div className="w-9 h-9 rounded-xl bg-[var(--brand-soft)] text-[var(--brand-primary)] flex items-center justify-center">
+                  <step.icon className="w-4 h-4" />
                 </div>
-                <h3 className="font-display font-extrabold text-sm text-[#183024]">{step.title}</h3>
-                <p className="text-xs text-[#3B5245] leading-relaxed font-medium">{step.desc}</p>
+                <h3 className="font-display font-bold text-sm text-[var(--text-primary)]">{step.title}</h3>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{step.desc}</p>
               </div>
             ))}
           </div>
 
           <div id="hinglish-guide" className="space-y-3">
-            <h3 className="font-poster text-lg text-[#183024] uppercase">
+            <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
               Hinglish Quick-Try Guide (Click Any to Run)
             </h3>
             <div className="grid md:grid-cols-3 gap-4">
@@ -331,11 +355,13 @@ export function App() {
                   key={ex.title}
                   type="button"
                   onClick={() => handleHeroPrompt(ex.phrase)}
-                  className="neo-card rounded-2xl p-4 text-left hover:bg-[#FDF2D6] transition cursor-pointer space-y-1.5"
+                  className="editorial-card rounded-2xl p-4 text-left hover:bg-[var(--brand-soft)]/50 transition cursor-pointer space-y-1.5"
                 >
-                  <div className="text-xs font-extrabold text-[#1E6B48] uppercase">{ex.title}</div>
-                  <div className="text-sm font-bold text-[#183024]">“{ex.phrase}”</div>
-                  <div className="text-[11px] text-[#617469] font-medium">{ex.note}</div>
+                  <div className="text-[11px] font-bold text-[var(--accent-herb)] uppercase tracking-wide">
+                    {ex.title}
+                  </div>
+                  <div className="text-sm font-semibold text-[var(--text-primary)]">“{ex.phrase}”</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">{ex.note}</div>
                 </button>
               ))}
             </div>
@@ -343,10 +369,106 @@ export function App() {
         </div>
       </section>
 
-      {/* 4. Full Menu Explorer (120 Restaurants & 3,000 Dishes) */}
-      <section id="menu-explorer" className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-10">
+      {/* 5. Full Menu Explorer */}
+      <section id="menu-explorer" className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-12">
         <ExplorerView user={user} onEnsureAuth={ensureAuth} onCartUpdated={setCart} />
       </section>
+
+      {/* Clickable Tempting Dish Modal from Marquee */}
+      <AnimatePresence>
+        {selectedMarqueeDish && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setSelectedMarqueeDish(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 8 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="editorial-card rounded-3xl max-w-md w-full overflow-hidden bg-white"
+            >
+              <div className="relative h-56">
+                <img
+                  src={selectedMarqueeDish.image}
+                  alt={selectedMarqueeDish.name}
+                  className="w-full h-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setSelectedMarqueeDish(null)}
+                  aria-label="Close dish preview"
+                  className="absolute top-3 right-3 p-2 rounded-full bg-white/90 text-[var(--text-primary)] hover:bg-white shadow-sm cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+                <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-xs font-bold text-[var(--text-primary)] flex items-center gap-1 shadow-xs">
+                  <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> {selectedMarqueeDish.rating}
+                </span>
+              </div>
+
+              <div className="p-6 space-y-4">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--brand-primary)]">
+                    {selectedMarqueeDish.restaurant} • {selectedMarqueeDish.city}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 mt-1">
+                    <h3 className="font-display text-xl font-extrabold text-[var(--text-primary)]">
+                      {selectedMarqueeDish.name}
+                    </h3>
+                    <span className="font-display text-lg font-extrabold text-[var(--text-primary)] tabular-nums">
+                      ₹{selectedMarqueeDish.price}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">
+                    {selectedMarqueeDish.temptingLine}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3 text-xs text-[var(--text-muted)]">
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5" /> {selectedMarqueeDish.etaMins} mins ETA
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Flame className="w-3.5 h-3.5 text-[var(--brand-primary)]" /> {selectedMarqueeDish.spice}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--accent-herb-soft)] text-[var(--accent-herb)] font-semibold">
+                    {selectedMarqueeDish.dietTag}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = selectedMarqueeDish;
+                      setSelectedMarqueeDish(null);
+                      handleHeroPrompt(`Order ${d.name} safely for me`);
+                    }}
+                    className="px-4 py-2.5 rounded-xl border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  >
+                    Ask Genie About Dish
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = selectedMarqueeDish;
+                      setSelectedMarqueeDish(null);
+                      void handleQuickAddMarquee(d);
+                    }}
+                    className="btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add to Safe Cart
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Slide-over Cart & Live Tracker Drawer */}
       <AnimatePresence>
@@ -357,14 +479,14 @@ export function App() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileCartOpen(false)}
-              className="fixed inset-0 bg-[#183024]/50 backdrop-blur-xs"
+              className="fixed inset-0 bg-stone-900/45 backdrop-blur-xs"
             />
             <motion.div
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-              className="relative z-10 w-full max-w-md h-full p-3 bg-[#FAF6EE]"
+              className="relative z-10 w-full max-w-md h-full p-3 bg-[var(--bg-canvas)]"
             >
               <CartPanel
                 user={user}

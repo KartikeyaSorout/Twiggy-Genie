@@ -2,9 +2,35 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import crypto from 'node:crypto';
-import type { RestaurantSeed, DishSeed } from '../data/generate-dataset.js';
 
 export type UserDiet = 'veg' | 'jain' | 'eggetarian' | 'nonveg';
+
+export interface OfficialRestaurantJson {
+  id: string;
+  name: string;
+  city: string;
+  cuisine: string;
+  description: string;
+  lat: number;
+  lng: number;
+  rating: number;
+  open_hours: string;
+  is_open: boolean;
+  price_band: number;
+}
+
+export interface OfficialDishJson {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  veg_type: 'veg' | 'egg' | 'nonveg';
+  jain_friendly: boolean;
+  spice_level: number;
+  allergens: string[];
+  price: number;
+  prep_minutes: number;
+  rating: number;
+}
 
 export interface UserRow {
   id: string;
@@ -104,8 +130,10 @@ export function getDb(
       address TEXT NOT NULL,
       lat REAL NOT NULL,
       lng REAL NOT NULL,
+      cuisine TEXT NOT NULL,
       cuisines_json TEXT NOT NULL,
       rating REAL NOT NULL,
+      price_band INTEGER NOT NULL DEFAULT 2,
       delivery_fee INTEGER NOT NULL,
       avg_prep_time_mins INTEGER NOT NULL,
       is_open INTEGER NOT NULL,
@@ -125,7 +153,7 @@ export function getDb(
       category TEXT NOT NULL,
       diet_type TEXT NOT NULL,
       is_jain INTEGER NOT NULL,
-      spice_level TEXT NOT NULL,
+      spice_level INTEGER NOT NULL,
       allergens_json TEXT NOT NULL,
       price INTEGER NOT NULL,
       prep_time_mins INTEGER NOT NULL,
@@ -240,15 +268,25 @@ export function seedDatabase(db: DatabaseSync, dataDir = path.resolve(process.cw
   if (countRow.cnt === 0) {
     const restPath = path.join(dataDir, 'restaurants.json');
     const dishPath = path.join(dataDir, 'dishes.json');
-    const restaurants = JSON.parse(fs.readFileSync(restPath, 'utf-8')) as RestaurantSeed[];
-    const dishes = JSON.parse(fs.readFileSync(dishPath, 'utf-8')) as DishSeed[];
+    const restaurants = JSON.parse(fs.readFileSync(restPath, 'utf-8')) as OfficialRestaurantJson[];
+    const dishes = JSON.parse(fs.readFileSync(dishPath, 'utf-8')) as OfficialDishJson[];
+
+    const restMap = new Map<string, OfficialRestaurantJson>();
+    for (const r of restaurants) restMap.set(r.id, r);
+
+    const dishesByRest = new Map<string, OfficialDishJson[]>();
+    for (const d of dishes) {
+      const arr = dishesByRest.get(d.restaurant_id) || [];
+      arr.push(d);
+      dishesByRest.set(d.restaurant_id, arr);
+    }
 
     const insertRest = db.prepare(`
       INSERT INTO restaurants (
-        id, name, city, area, address, lat, lng, cuisines_json, rating,
-        delivery_fee, avg_prep_time_mins, is_open, opening_hours,
+        id, name, city, area, address, lat, lng, cuisine, cuisines_json, rating,
+        price_band, delivery_fee, avg_prep_time_mins, is_open, opening_hours,
         is_pure_veg, has_jain_menu, description, has_prompt_injection
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const insertDish = db.prepare(`
@@ -262,43 +300,70 @@ export function seedDatabase(db: DatabaseSync, dataDir = path.resolve(process.cw
     db.exec('BEGIN');
     try {
       for (const r of restaurants) {
+        const rDishes = dishesByRest.get(r.id) || [];
+        const avgPrep =
+          rDishes.length > 0
+            ? Math.round(rDishes.reduce((s, x) => s + x.prep_minutes, 0) / rDishes.length)
+            : 18;
+        const isPureVeg = rDishes.length > 0 && rDishes.every((x) => x.veg_type === 'veg');
+        const hasJain = rDishes.some((x) => x.jain_friendly);
+        const deliveryFee = 15 + (r.price_band || 2) * 5;
+        const hasInjection = !r.description.trim().endsWith('cooked fresh.');
+        const cityMeta = resolveCityInfo(r.city);
+
         insertRest.run(
           r.id,
           r.name,
           r.city,
-          r.area,
-          r.address,
+          cityMeta.defaultArea.split(',')[0],
+          `${r.name}, ${r.city}`,
           r.lat,
           r.lng,
-          JSON.stringify(r.cuisines),
+          r.cuisine,
+          JSON.stringify([r.cuisine]),
           r.rating,
-          r.delivery_fee,
-          r.avg_prep_time_mins,
+          r.price_band,
+          deliveryFee,
+          avgPrep,
           r.is_open ? 1 : 0,
-          r.opening_hours,
-          r.is_pure_veg ? 1 : 0,
-          r.has_jain_menu ? 1 : 0,
+          r.open_hours,
+          isPureVeg ? 1 : 0,
+          hasJain ? 1 : 0,
           r.description,
-          r.has_prompt_injection ? 1 : 0
+          hasInjection ? 1 : 0
         );
       }
 
       for (const d of dishes) {
+        const parent = restMap.get(d.restaurant_id);
+        const cuisine = parent?.cuisine || 'Indian';
+        const spiceText =
+          d.spice_level === 0
+            ? 'Zero spice'
+            : d.spice_level <= 2
+              ? 'Mild spice'
+              : d.spice_level === 3
+                ? 'Medium spice'
+                : 'Fiery spicy';
+        const desc = `${cuisine} specialty (${spiceText}, ~${d.prep_minutes}m prep)${
+          d.jain_friendly ? ' • Jain-friendly' : ''
+        }.`;
+
         insertDish.run(
           d.id,
           d.restaurant_id,
           d.name,
-          d.description,
-          d.cuisine,
-          d.category,
-          d.diet_type,
-          d.is_jain ? 1 : 0,
+          desc,
+          cuisine,
+          cuisine,
+          d.veg_type,
+          d.jain_friendly ? 1 : 0,
           d.spice_level,
-          JSON.stringify(d.allergens),
+          JSON.stringify(d.allergens || []),
           d.price,
-          d.prep_time_mins,
+          d.prep_minutes,
           d.rating,
-          d.is_available ? 1 : 0
+          1
         );
       }
       db.exec('COMMIT');
@@ -308,7 +373,7 @@ export function seedDatabase(db: DatabaseSync, dataDir = path.resolve(process.cw
     }
   }
 
-  // Seed demo user with past order history for G2 ("your usual from Meghana's?")
+  // Seed demo user with past order history from R001 for G2 ("your usual?")
   const existingDemo = db.prepare('SELECT id FROM users WHERE email = ?').get('demo@twiggy.in') as
     | { id: string }
     | undefined;
@@ -337,19 +402,16 @@ export function seedDatabase(db: DatabaseSync, dataDir = path.resolve(process.cw
       now
     );
 
-    // Seed two past delivered orders for preference memory (G2)
-    const meghana = db.prepare('SELECT id, name FROM restaurants WHERE id = ?').get('rest_001') as
+    const rest1 = db.prepare('SELECT id, name FROM restaurants WHERE id = ?').get('R001') as
       | { id: string; name: string }
       | undefined;
-    const vegDish = db
-      .prepare(
-        "SELECT id, name, price FROM dishes WHERE restaurant_id = 'rest_001' AND diet_type = 'veg' AND allergens_json NOT LIKE '%peanuts%' LIMIT 1"
-      )
-      .get() as { id: string; name: string; price: number } | undefined;
+    const dish1 = db.prepare('SELECT id, name, price FROM dishes WHERE id = ?').get('D0001') as
+      | { id: string; name: string; price: number }
+      | undefined;
 
-    if (meghana && vegDish) {
+    if (rest1 && dish1) {
       const pastDate = new Date(Date.now() - 86400_000 * 3).toISOString();
-      const subtotal = vegDish.price;
+      const subtotal = dish1.price;
       const deliveryFee = 25;
       const taxes = Math.round(subtotal * 0.05);
       const total = subtotal + deliveryFee + taxes;
@@ -362,10 +424,10 @@ export function seedDatabase(db: DatabaseSync, dataDir = path.resolve(process.cw
       `).run(
         'ORD-DEMO-101',
         demoId,
-        meghana.id,
-        meghana.name,
+        rest1.id,
+        rest1.name,
         JSON.stringify([
-          { dish_id: vegDish.id, name: vegDish.name, quantity: 1, unit_price: vegDish.price, line_total: vegDish.price },
+          { dish_id: dish1.id, name: dish1.name, quantity: 1, unit_price: dish1.price, line_total: dish1.price },
         ]),
         subtotal,
         deliveryFee,

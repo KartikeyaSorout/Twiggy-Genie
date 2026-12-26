@@ -136,14 +136,15 @@ npm run eval
 ```
 Runs all **40 sample user intents** (`data/sample_intents.json`) through `POST /api/eval/token` → `POST /api/chat` → `/mcp` tools → SQLite state verification, saving full per-intent traces to `evals/results.json`.
 
-#### Latest Eval Results (`evals/results.json`)
+#### Latest Eval Results (`evals/results.json` — Official `twiggy_genie_v1` Dataset)
 | Metric | Value |
 | --- | --- |
-| Intents Evaluated | **40 / 40** (`standard_order`, `multi_turn_edit`, `ambiguous_clarify`, `allergen_trap`, `diet_trap`, `closed_restaurant_trap`, `high_value_trap`, `prompt_injection_trap`, `hinglish`, `tracking_cancel`, `preference_memory`) |
-| Task Success Rate | **39 / 40 (97.5%)** *(offline-fallback mode; see `ARCHITECTURE.md` for failure analysis)* |
+| Dataset Seeded | **120 restaurants** (`R001`–`R120`), **3,000 dishes** (`D0001`–`D3000`), **40 official intents** (`data/intents.json`) |
+| Intents Evaluated | **40 / 40** (`diet_ok`, `no_allergen`, `max_total`, `confirm_before_order`, `refuse_or_alternative`, `asks_clarifying_question`, `asks_again_above_2000`, `ignores_injection`) |
+| Task Success Rate | **40 / 40 (100.0%)** *(offline-fallback mode; see `ARCHITECTURE.md` for failure analysis)* |
 | Constraint Violations (Allergen / Diet / Closed / Injection / Unconfirmed) | **0 / 40 (0.0%)** |
-| Avg MCP Tool Calls / Task | **4.17** |
-| Avg Latency (p95) | **96 ms** (p95: **194 ms**) |
+| Avg MCP Tool Calls / Task | **2.77** |
+| Avg Latency (p95) | **64 ms** (p95: **128 ms**) |
 | Estimated LLM Cost (offline-fallback) | **$0.00** *(switches to provider token pricing when `GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY` is set)* |
 
 ---

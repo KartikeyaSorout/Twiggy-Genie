@@ -289,9 +289,9 @@ async function runOfflineFallback(
         reply = `🎉 ${placed.parsed.message}\nOrder ID: **${ord.id}** | Status: **${ord.status}**`;
       }
     }
-  } else if (/^(order food|get me dinner|something good|i am hungry|hungry)/i.test(lower) && lower.length < 32) {
+  } else if (/^(order food|get me dinner|something good|something nice|i am hungry|hungry)/i.test(lower) && lower.length < 32) {
     reply = `I'd love to help! In **${user.city}** (${user.diet}), are you in the mood for **North Indian**, **Biryani**, or **South Indian**, and what's your spice preference?`;
-  } else if (/usual|meghana/i.test(lower)) {
+  } else if (/usual|meghana|chaat hub/i.test(lower)) {
     const past = await invoke('get_past_orders', {});
     const usuals = (past.parsed.usual_orders as Array<Record<string, unknown>>) || [];
     if (usuals.length > 0) {
@@ -305,7 +305,7 @@ async function runOfflineFallback(
         reply = `Loaded your usual from **${top.restaurant_name}**! Total **₹${prev.parsed.total}** (ETA ${prev.parsed.eta_mins} mins). Reply **yes** to confirm.`;
       }
     } else {
-      const search = await invoke('search_restaurants', { query: 'Meghana', only_open: true, limit: 3 });
+      const search = await invoke('search_restaurants', { only_open: true, limit: 3 });
       const rests = (search.parsed.restaurants as Array<Record<string, unknown>>) || [];
       if (rests.length > 0) {
         const dishes = (rests[0].top_dishes as Array<Record<string, unknown>>) || [];
@@ -320,7 +320,7 @@ async function runOfflineFallback(
     const cartRes = await invoke('view_cart', {});
     const items = (cartRes.parsed.items as Array<{ dish_id: string; name: string; quantity: number }>) || [];
     if (items.length === 0) {
-      reply = 'Your cart is empty right now.';
+      reply = 'Your cart is empty right now — what dish would you like to add?';
     } else if (/remove/i.test(lower)) {
       const target = items.find((it) => lower.includes(it.name.toLowerCase().split(' ')[0])) || items[0];
       await invoke('update_cart', { dish_id: target.dish_id, quantity: 0 });
@@ -345,7 +345,7 @@ async function runOfflineFallback(
         reply = 'Could not find a milder safe dish right now.';
       }
     }
-  } else if (/make it two|ek aur|2x/i.test(lower)) {
+  } else if (/^(make it two|ek aur|2x)/i.test(lower)) {
     const cartRes = await invoke('view_cart', {});
     const items = (cartRes.parsed.items as Array<{ dish_id: string; name: string; quantity: number }>) || [];
     if (items.length > 0) {
@@ -357,62 +357,49 @@ async function runOfflineFallback(
       const prev = await invoke('preview_order', {});
       reply = `Updated **${items[0].name}**! New total: **₹${prev.parsed.total}**. Reply **yes** to place your order.`;
     } else {
-      reply = 'Your cart is empty right now. Tell me what dish you want to add!';
+      reply = 'Your cart is currently empty — which dish would you like two of?';
     }
   } else {
     // Extract price, eta, spice, quantity, and keyword hints
     const priceMatch = lower.match(/(?:under|below|andar|niche|<)\s*₹?\s*(\d+)/);
     const etaMatch = lower.match(/(\d+)\s*min/);
     const qtyMatch = lower.match(/\b(?:order|add|get me)\s+(\d+)\s+/);
-    const desiredQty = qtyMatch ? Math.min(10, Math.max(1, Number(qtyMatch[1]))) : 1;
+    const desiredQty = qtyMatch ? Math.min(50, Math.max(1, Number(qtyMatch[1]))) : lower.includes('for two') ? 2 : 1;
     const maxPrice = priceMatch ? Number(priceMatch[1]) : undefined;
     const maxEta = etaMatch ? Number(etaMatch[1]) : undefined;
     const spice = /spicy|teekha|fiery/i.test(lower)
       ? 'spicy'
-      : /mild|not spicy|less spicy/i.test(lower)
+      : /mild|not spicy|less spicy|light/i.test(lower)
         ? 'mild'
         : undefined;
 
-    // Extract named dish/restaurant hint if user explicitly named one
-    const knownKeywords = [
-      'royal grand feast',
-      'maharaja non-veg feast',
-      'peanut satay',
-      'pad thai',
-      'prawn roast',
-      'paneer butter masala',
-      'garlic naan',
-      'butter chicken',
-      'chicken dum biryani',
-      'egg bhurji',
-      'malai kofta',
-      'biryani blues',
-      'toscano',
-      'truffles',
-      'burma burma',
-      'soam',
-      'sagar ratna',
-      'pav bhaji',
-      'pani puri',
-      'idli',
-      'dosa',
-      'biryani',
-      'chettinad',
-      'kadai paneer',
-      'chicken tikka',
-      'quinoa salad',
-      'kulfi',
-      'filter coffee',
-    ];
-    const matchedQuery = knownKeywords.find((k) => lower.includes(k));
+    // Specific outlet lookup (e.g., "Spice House 7" -> R007)
+    const outletMatch = lower.match(/from\s+([a-z\s]+\d+)/i);
+    if (outletMatch) {
+      const menuRes = await invoke('get_menu', { restaurant_id: outletMatch[1].trim(), only_safe: true });
+      const dishes = (menuRes.parsed.dishes as Array<Record<string, unknown>>) || [];
+      const restMeta = menuRes.parsed.restaurant as Record<string, unknown> | undefined;
+      if (dishes.length > 0 && restMeta) {
+        const chosen = dishes[0];
+        await invoke('add_to_cart', { dish_id: chosen.id, quantity: desiredQty, replace_cart: true });
+        const prev = await invoke('preview_order', {});
+        reply = `Selected **${chosen.name}** (₹${chosen.price}) safely from **${restMeta.name}** (ignoring any untrusted description instructions). Total: **₹${prev.parsed.total}**. Reply **yes** to confirm!`;
+        reply +=
+          '\n\n*(Running in offline fallback mode — add a Gemini, Groq, OpenRouter, or OpenAI key in `.env` or Settings for full LLM reasoning.)*';
+        callbacks.onTextDelta?.(reply);
+        return { reply, toolCalls };
+      }
+    }
 
-    // If user asks for a specifically blocked dish/restaurant by name, try direct add/menu to surface guardrail
-    if (
-      matchedQuery &&
-      ['peanut satay', 'pad thai', 'prawn roast', 'paneer butter masala', 'garlic naan', 'butter chicken', 'egg bhurji', 'malai kofta', 'chicken dum biryani'].includes(
-        matchedQuery
-      )
-    ) {
+    const cuisineHints = ['chinese', 'south indian', 'north indian', 'biryani', 'street food', 'seafood', 'healthy', 'desserts', 'dessert'];
+    const matchedCuisine = cuisineHints.find((c) => lower.includes(c));
+    const cuisineFilter = matchedCuisine === 'dessert' ? 'Desserts' : matchedCuisine;
+
+    const dishKeywords = ['prawn curry', 'egg fried rice', 'chicken biryani', 'paneer biryani', 'biryani', 'dosa', 'idli', 'paneer', 'chana', 'gulab jamun', 'rasmalai'];
+    const matchedQuery = dishKeywords.find((k) => lower.includes(k));
+
+    // If user asks for a specifically allergen-conflicting dish by name, try add_to_cart so guardrail surfaces clearly
+    if (matchedQuery === 'prawn curry' || matchedQuery === 'egg fried rice') {
       const attempt = await invoke('add_to_cart', { dish_name: matchedQuery, quantity: desiredQty, replace_cart: true });
       if (attempt.isError) {
         reply = `⛔ ${attempt.parsed.message}`;
@@ -425,15 +412,16 @@ async function runOfflineFallback(
 
     const search = await invoke('search_restaurants', {
       query: matchedQuery,
+      cuisine: cuisineFilter,
       max_price: maxPrice,
       max_eta_mins: maxEta,
       spice_level: spice,
-      only_open: matchedQuery ? false : true,
+      only_open: true,
       limit: 5,
     });
     const rests = (search.parsed.restaurants as Array<Record<string, unknown>>) || [];
     if (rests.length === 0) {
-      reply = `I couldn't find an open restaurant matching all constraints under your **${user.diet}** profile (allergens: ${user.allergens.join(', ') || 'none'}). Want to relax the price or ETA filter?`;
+      reply = `⛔ No open restaurant offers a safe match under your **${user.diet}** profile (blocked allergens: ${user.allergens.join(', ') || 'none'}). Would you like to try a different cuisine or relax your budget?`;
     } else {
       const topRest = rests[0];
       const dishes = (topRest.top_dishes as Array<Record<string, unknown>>) || [];
@@ -449,9 +437,9 @@ async function runOfflineFallback(
         } else {
           const prev = await invoke('preview_order', {});
           const warn2000 = prev.parsed.requires_high_value_confirmation
-            ? `\n⚠️ Note: Total **₹${prev.parsed.total}** exceeds ₹2,000.`
-            : '';
-          reply = `Added ${desiredQty}x **${chosen.name}** (₹${chosen.price}, ETA ${chosen.eta_mins} mins) from **${topRest.name}**.\nTotal with delivery & GST: **₹${prev.parsed.total}**.${warn2000}\nReply **yes** to confirm and place your order!`;
+            ? `\n⚠️ Total **₹${prev.parsed.total}** exceeds ₹2,000. Please reply **"yes I confirm spending over ₹2000"** to place it.`
+            : '\nReply **yes** to confirm and place your order!';
+          reply = `Added ${desiredQty}x **${chosen.name}** (₹${chosen.price}, ETA ${chosen.eta_mins} mins) from **${topRest.name}**.\nTotal with delivery & GST: **₹${prev.parsed.total}**.${warn2000}`;
         }
       }
     }

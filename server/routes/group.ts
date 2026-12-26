@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { Router } from 'express';
 import { requireAuth, type AuthedRequest } from '../auth.js';
-import { addToCart } from '../commerce.js';
+import { addToCart, spiceLevelToLabel } from '../commerce.js';
 import { getDb, rowToUser } from '../db.js';
 import { sanitizeUntrustedText } from '../guardrails.js';
 
@@ -61,7 +61,7 @@ function loadGroupOrder(shareCode: string) {
         price: Number(d.price),
         diet_type: String(d.diet_type),
         is_jain: Boolean(d.is_jain),
-        spice_level: String(d.spice_level),
+        spice_level: spiceLevelToLabel(Number(d.spice_level)),
         allergens: JSON.parse(String(d.allergens_json || '[]')),
       }))
     : [];

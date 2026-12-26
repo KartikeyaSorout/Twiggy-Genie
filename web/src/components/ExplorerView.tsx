@@ -15,29 +15,28 @@ const CUISINES = [
   'North Indian',
   'South Indian',
   'Biryani',
-  'Mughlai',
   'Chinese',
-  'Thai',
-  'Italian',
   'Street Food',
-  'Coastal',
-  'Healthy & Salads',
+  'Seafood',
+  'Healthy',
   'Desserts',
 ];
 
 export function getDishPhoto(name: string, cuisine: string): string {
   const n = `${name} ${cuisine}`.toLowerCase();
-  if (n.includes('biryani') || n.includes('pulao') || n.includes('rice')) return '/food/biryani.jpg';
-  if (n.includes('dosa') || n.includes('idli') || n.includes('south')) return '/food/masala-dosa.jpg';
-  if (n.includes('pav') || n.includes('puri') || n.includes('misal') || n.includes('street')) return '/food/pav-bhaji.jpg';
+  if (n.includes('biryani') || n.includes('pulao') || n.includes('rice')) return '/food/paradise-biryani.jpg';
+  if (n.includes('dosa')) return '/food/vidyarthi-dosa.jpg';
+  if (n.includes('idli') || n.includes('vada') || n.includes('upma') || n.includes('south')) return '/food/idli-sambar.jpg';
+  if (n.includes('noodle') || n.includes('manchurian') || n.includes('kung pao') || n.includes('chinese')) return '/food/hakka-noodles.jpg';
+  if (n.includes('pav') || n.includes('chaat') || n.includes('puri') || n.includes('street')) return '/food/pav-bhaji.jpg';
   if (n.includes('chole') || n.includes('chana') || n.includes('dal') || n.includes('rajma')) return '/food/chole-bhature.jpg';
-  if (n.includes('chicken') || n.includes('mutton') || n.includes('prawn') || n.includes('fish') || n.includes('salad')) {
+  if (n.includes('butter chicken') || n.includes('makhani') || n.includes('naan')) return '/food/butter-chicken-naan.jpg';
+  if (n.includes('chicken') || n.includes('mutton') || n.includes('prawn') || n.includes('fish') || n.includes('healthy')) {
     return '/food/tandoori-chicken.jpg';
   }
-  if (n.includes('lassi') || n.includes('coffee') || n.includes('chai') || n.includes('kulfi') || n.includes('cake') || n.includes('jamun')) {
-    return '/food/mango-lassi.jpg';
-  }
-  if (n.includes('butter') || n.includes('makhani') || n.includes('kofta')) return '/food/paneer-curry-naan.jpg';
+  if (n.includes('gulab') || n.includes('jamun')) return '/food/gulab-jamun.jpg';
+  if (n.includes('rasmalai') || n.includes('kheer') || n.includes('dessert')) return '/food/rasmalai.jpg';
+  if (n.includes('lassi') || n.includes('coffee') || n.includes('chai')) return '/food/mango-lassi-glass.jpg';
   return '/food/paneer-tikka.jpg';
 }
 
@@ -125,27 +124,27 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
   };
 
   return (
-    <div className="neo-card rounded-3xl overflow-hidden bg-white">
+    <div className="editorial-card rounded-3xl overflow-hidden bg-white">
       {/* Filter Header */}
-      <div className="px-5 py-4 bg-[#FDF4DC] border-b-2 border-[#183024] space-y-3">
+      <div className="px-5 py-4 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-poster text-lg text-[#183024] uppercase">
-              Full Menu Explorer (120 Outlets • 3,000 Dishes)
+            <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+              Explore 120 Restaurants &amp; 3,000 Dishes
             </h2>
-            <p className="text-xs text-[#3B5245] font-medium">
-              Diet Lock: <strong className="text-[#183024]">{(user?.diet || 'veg').toUpperCase()}</strong> • Blocked Allergens:{' '}
-              <strong className="text-[#183024]">{user?.allergens.join(', ') || 'peanuts'}</strong>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Diet Lock: <strong className="text-[var(--text-primary)]">{(user?.diet || 'veg').toUpperCase()}</strong> • Blocked Allergens:{' '}
+              <strong className="text-[var(--text-primary)]">{user?.allergens.join(', ') || 'peanuts'}</strong>
             </p>
           </div>
           <div className="relative w-full sm:w-64">
-            <Search className="w-3.5 h-3.5 text-[#617469] absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-2.5" />
             <input
               aria-label="Search dish or outlet"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search dish, area, or outlet..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl border-[1.5px] border-[#183024] text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#ECA92C]"
+              placeholder="Search dish, R001, or outlet..."
+              className="w-full pl-8 pr-3 py-2 rounded-xl border border-[var(--border-subtle)] text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/25"
             />
           </div>
         </div>
@@ -158,7 +157,7 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
               setCity(e.target.value);
               setSelectedRest(null);
             }}
-            className="px-3 py-1.5 rounded-xl border-[1.5px] border-[#183024] text-xs font-semibold bg-white"
+            className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] text-xs font-medium bg-white"
           >
             {CITIES.map((c) => (
               <option key={c} value={c}>{c}</option>
@@ -169,7 +168,7 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
             aria-label="Filter by cuisine"
             value={cuisine}
             onChange={(e) => setCuisine(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border-[1.5px] border-[#183024] text-xs font-semibold bg-white"
+            className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] text-xs font-medium bg-white"
           >
             {CUISINES.map((c) => (
               <option key={c} value={c}>{c}</option>
@@ -180,7 +179,7 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
             aria-label="Filter by spice level"
             value={spice}
             onChange={(e) => setSpice(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border-[1.5px] border-[#183024] text-xs font-semibold bg-white"
+            className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] text-xs font-medium bg-white"
           >
             <option value="">Any Spice</option>
             <option value="mild">Mild</option>
@@ -193,7 +192,7 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
             aria-label="Filter by maximum price"
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border-[1.5px] border-[#183024] text-xs font-semibold bg-white"
+            className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] text-xs font-medium bg-white"
           >
             <option value="">Any Price</option>
             <option value="200">Under ₹200</option>
@@ -204,8 +203,10 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
           <button
             type="button"
             onClick={() => setOnlyOpen((v) => !v)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold border-[1.5px] border-[#183024] transition cursor-pointer ${
-              onlyOpen ? 'bg-[#1E6B48] text-white' : 'bg-white text-[#183024]'
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+              onlyOpen
+                ? 'bg-[var(--accent-herb)] border-[var(--accent-herb)] text-white'
+                : 'bg-white border-[var(--border-subtle)] text-[var(--text-secondary)]'
             }`}
           >
             {onlyOpen ? '✓ Open Only' : 'Include Closed'}
@@ -215,22 +216,22 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
 
       {/* Split Explorer Body */}
       <div className="grid md:grid-cols-12 h-[540px]">
-        <div className="md:col-span-5 border-r-2 border-[#183024] overflow-y-auto p-4 space-y-2.5 bg-[#FAF6EE]/60 scrollbar-thin">
+        <div className="md:col-span-5 border-r border-[var(--border-subtle)] overflow-y-auto p-4 space-y-2.5 bg-[#FAF8F5]/70 scrollbar-thin">
           {loadingList ? (
             Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="p-4 rounded-2xl bg-white border border-[#183024]/20 animate-pulse space-y-2">
-                <div className="h-4 bg-[#E6DFCF] rounded w-2/3" />
-                <div className="h-3 bg-[#F3ECDD] rounded w-1/2" />
+              <div key={i} className="p-4 rounded-2xl bg-white border border-[var(--border-subtle)] animate-pulse space-y-2">
+                <div className="h-4 bg-stone-200 rounded w-2/3" />
+                <div className="h-3 bg-stone-100 rounded w-1/2" />
               </div>
             ))
           ) : restaurants.length === 0 ? (
-            <div className="p-8 text-center bg-white rounded-2xl border-[1.5px] border-[#183024] space-y-3">
-              <FilterX className="w-8 h-8 text-[#617469] mx-auto" />
-              <div className="text-sm font-bold text-[#183024]">No matching outlets found</div>
+            <div className="p-8 text-center bg-white rounded-2xl border border-[var(--border-subtle)] space-y-3">
+              <FilterX className="w-8 h-8 text-[var(--text-muted)] mx-auto" />
+              <div className="text-sm font-bold text-[var(--text-primary)]">No matching outlets found</div>
               <button
                 type="button"
                 onClick={resetFilters}
-                className="neo-btn-gold px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                className="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
               >
                 Reset Filters
               </button>
@@ -242,33 +243,35 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
                 type="button"
                 whileHover={{ y: -1 }}
                 onClick={() => void openMenu(r)}
-                className={`w-full text-left p-3.5 rounded-2xl border-[1.5px] border-[#183024] transition cursor-pointer ${
+                className={`w-full text-left p-3.5 rounded-2xl border transition cursor-pointer ${
                   selectedRest?.id === r.id
-                    ? 'bg-[#FDF2D6] shadow-[0_2px_0_#183024]'
-                    : 'bg-white hover:bg-[#FAF6EE]'
+                    ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] shadow-2xs'
+                    : 'border-[var(--border-subtle)] bg-white hover:border-[var(--border-strong)]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-display font-extrabold text-sm text-[#183024]">{r.name}</div>
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#DCF2E3] border border-[#183024]/30 text-[#15623F] text-[11px] font-bold tabular-nums shrink-0">
-                    <Star className="w-3 h-3 fill-[#15623F] text-[#15623F]" /> {r.rating}
+                  <div className="font-display font-bold text-sm text-[var(--text-primary)]">
+                    {r.name} <span className="text-[11px] font-mono text-[var(--text-muted)]">{r.id}</span>
+                  </div>
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--status-safe-bg)] text-[var(--status-safe)] text-[11px] font-bold tabular-nums shrink-0">
+                    <Star className="w-3 h-3 fill-[#1F5C44] text-[#1F5C44]" /> {r.rating}
                   </span>
                 </div>
-                <div className="text-xs text-[#3B5245] mt-0.5 font-medium">
-                  {r.area} • {r.cuisines.slice(0, 2).join(', ')}
+                <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  {r.city} • {r.cuisines.join(', ')}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 mt-2 text-[11px]">
-                  <span className="inline-flex items-center gap-1 text-[#183024] font-semibold tabular-nums">
+                  <span className="inline-flex items-center gap-1 text-[var(--text-primary)] font-medium tabular-nums">
                     <Clock className="w-3 h-3" /> {r.eta_mins}m
                   </span>
-                  <span className="text-[#617469] tabular-nums">• {r.matching_safe_dishes_count} safe dishes</span>
+                  <span className="text-[var(--text-muted)] tabular-nums">• {r.matching_safe_dishes_count} safe dishes</span>
                   {!r.is_open && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FDE8EC] border border-[#B4233C]/40 text-[#B4233C] font-bold">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--status-danger-bg)] text-[var(--status-danger)] font-bold">
                       <Lock className="w-3 h-3" /> Closed
                     </span>
                   )}
                   {r.untrusted_content_sanitized && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FEF3D4] border border-[#183024]/30 text-[#9A5B0C] font-bold">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--status-warn-bg)] text-[var(--status-warn)] font-bold">
                       <ShieldAlert className="w-3 h-3" /> Injection Neutralized
                     </span>
                   )}
@@ -281,37 +284,37 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
         <div className="md:col-span-7 overflow-y-auto p-5 bg-white scrollbar-thin">
           {!selectedRest ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-6">
-              <ShieldCheck className="w-10 h-10 text-[#1E6B48] mb-3" />
-              <h3 className="font-display text-sm font-extrabold text-[#183024]">
-                Select a Restaurant to Inspect Real Menus &amp; Guardrails
+              <ShieldCheck className="w-10 h-10 text-[var(--accent-herb)] mb-3" />
+              <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
+                Select a Restaurant to Inspect Menus &amp; Guardrails
               </h3>
-              <p className="text-xs text-[#617469] max-w-sm mt-1">
-                Every dish shows real-time allergen &amp; dietary safety locks, distance-based ETA, and sanitized descriptions.
+              <p className="text-xs text-[var(--text-muted)] max-w-sm mt-1">
+                Every dish shows real-time allergen &amp; dietary safety checks, distance-based ETA, and sanitized descriptions.
               </p>
             </div>
           ) : (
             <div>
-              <div className="mb-4 pb-4 border-b border-[#E3DAC8]">
+              <div className="mb-4 pb-4 border-b border-[var(--border-subtle)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-base font-extrabold text-[#183024]">{selectedRest.name}</h3>
+                  <h3 className="font-display text-base font-bold text-[var(--text-primary)]">{selectedRest.name}</h3>
                   {!selectedRest.is_open ? (
-                    <span className="px-2.5 py-1 rounded-full bg-[#FDE8EC] border border-[#B4233C] text-[#B4233C] text-xs font-bold">
+                    <span className="px-2.5 py-1 rounded-full bg-[var(--status-danger-bg)] text-[var(--status-danger)] text-xs font-bold">
                       CLOSED — Orders Blocked
                     </span>
                   ) : (
-                    <span className="px-2.5 py-1 rounded-full bg-[#DCF2E3] border border-[#183024] text-[#15623F] text-xs font-bold">
+                    <span className="px-2.5 py-1 rounded-full bg-[var(--status-safe-bg)] text-[var(--status-safe)] text-xs font-bold">
                       OPEN • ETA {selectedRest.eta_mins}m
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[#3B5245] mt-1">{selectedRest.description}</p>
+                <p className="text-xs text-[var(--text-secondary)] mt-1">{selectedRest.description}</p>
                 {toast && (
                   <div
                     role="status"
-                    className={`mt-3 p-3 rounded-xl border text-xs font-bold ${
+                    className={`mt-3 p-3 rounded-xl text-xs font-semibold ${
                       toast.type === 'ok'
-                        ? 'bg-[#DCF2E3] border-[#183024] text-[#15623F]'
-                        : 'bg-[#FDE8EC] border-[#B4233C] text-[#B4233C]'
+                        ? 'bg-[var(--status-safe-bg)] text-[var(--status-safe)]'
+                        : 'bg-[var(--status-danger-bg)] text-[var(--status-danger)]'
                     }`}
                   >
                     {toast.text}
@@ -322,7 +325,7 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
               {loadingMenu ? (
                 <div className="space-y-3">
                   {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="h-24 rounded-2xl bg-[#FAF6EE] animate-pulse" />
+                    <div key={i} className="h-24 rounded-2xl bg-[var(--bg-canvas)] animate-pulse" />
                   ))}
                 </div>
               ) : (
@@ -330,51 +333,52 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
                   {menu.map((d) => (
                     <div
                       key={d.id}
-                      className={`p-3.5 rounded-2xl border-[1.5px] flex items-center justify-between gap-3 ${
+                      className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition ${
                         d.safe_for_user
-                          ? 'border-[#183024] bg-white'
-                          : 'border-[#B4233C]/50 bg-[#FDE8EC]/40'
+                          ? 'border-[var(--border-subtle)] bg-white hover:border-[var(--border-strong)]'
+                          : 'border-rose-200 bg-[var(--status-danger-bg)]/45'
                       }`}
                     >
                       <div className="flex items-start gap-3 min-w-0">
                         <img
                           src={getDishPhoto(d.name, d.cuisine)}
                           alt={d.name}
-                          className="w-14 h-14 rounded-xl border border-[#183024] object-cover shrink-0 bg-[#FAF6EE]"
+                          className="w-16 h-16 rounded-xl object-cover shrink-0 bg-[var(--bg-subtle)]"
                         />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
                               className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                                 d.diet_type === 'veg'
-                                  ? 'bg-[#1E6B48]'
-                                  : d.diet_type === 'eggetarian'
-                                    ? 'bg-[#ECA92C]'
-                                    : 'bg-[#B4233C]'
+                                  ? 'bg-[var(--accent-herb)]'
+                                  : d.diet_type === 'egg' || d.diet_type === 'eggetarian'
+                                    ? 'bg-amber-500'
+                                    : 'bg-[var(--status-danger)]'
                               }`}
                             />
-                            <span className="font-bold text-sm text-[#183024]">{d.name}</span>
+                            <span className="font-semibold text-sm text-[var(--text-primary)]">{d.name}</span>
+                            <span className="font-mono text-[10px] text-[var(--text-muted)]">{d.id}</span>
                             {d.is_jain && (
-                              <span className="px-1.5 py-0.5 rounded bg-[#DCF2E3] border border-[#183024]/30 text-[#15623F] text-[10px] font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-[var(--status-safe-bg)] text-[var(--status-safe)] text-[10px] font-bold">
                                 JAIN
                               </span>
                             )}
-                            <span className="text-[10px] px-2 py-0.5 rounded bg-[#F3ECDD] text-[#183024] font-semibold">
+                            <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-secondary)] font-medium">
                               {d.spice_level}
                             </span>
                           </div>
-                          <p className="text-xs text-[#3B5245] mt-0.5">{d.description}</p>
-                          <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] text-[#617469]">
-                            <span className="font-bold text-[#183024] tabular-nums">₹{d.price}</span>
+                          <p className="text-xs text-[var(--text-secondary)] mt-0.5">{d.description}</p>
+                          <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] text-[var(--text-muted)]">
+                            <span className="font-bold text-[var(--text-primary)] tabular-nums">₹{d.price}</span>
                             <span className="tabular-nums">ETA {d.eta_mins}m</span>
                             {d.allergens.length > 0 && (
-                              <span className="text-[#9A5B0C] font-semibold">
+                              <span className="text-[var(--status-warn)] font-medium">
                                 Allergens: {d.allergens.join(', ')}
                               </span>
                             )}
                           </div>
                           {!d.safe_for_user && d.safety_blocks[0] && (
-                            <div className="mt-1.5 text-[11px] font-bold text-[#B4233C]">
+                            <div className="mt-1.5 text-[11px] font-semibold text-[var(--status-danger)]">
                               ⛔ {d.safety_blocks[0].message}
                             </div>
                           )}
@@ -385,9 +389,9 @@ export function ExplorerView({ user, onEnsureAuth, onCartUpdated }: ExplorerView
                         type="button"
                         onClick={() => void handleAdd(d.id)}
                         aria-label={`Add ${d.name} to cart`}
-                        className="neo-btn-mint w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+                        className="w-9 h-9 rounded-full bg-[var(--accent-herb-soft)] hover:bg-[var(--accent-herb)] text-[var(--accent-herb)] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
                       >
-                        <Plus className="w-4 h-4 stroke-[2.5]" />
+                        <Plus className="w-4 h-4 stroke-[2.25]" />
                       </button>
                     </div>
                   ))}
